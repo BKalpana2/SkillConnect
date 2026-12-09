@@ -1,0 +1,88 @@
+{
+  "providers": [
+    {
+      "id": "1",
+      "name": "Ramesh Kumar",
+      "category": "Electrician",
+      "experience": 5,
+      "location": "Kukatpally",
+      "rating": 4.8,
+      "reviews": 120,
+      "price": 500
+    },
+    {
+      "id": "2",
+      "name": "Suresh Kumar",
+      "category": "Plumber",
+      "experience": 7,
+      "location": "Miyapur",
+      "rating": 4.7,
+      "reviews": 95,
+      "price": 400
+    },
+    {
+      "id": "3",
+      "name": "Rajesh Sharma",
+      "category": "Carpenter",
+      "experience": 7,
+      "location": "Kukatpally",
+      "rating": 4.9,
+      "reviews": 110,
+      "price": 600
+    },
+    {
+      "id": "4",
+      "name": "Priya Sharma",
+      "category": "Cleaning",
+      "experience": 4,
+      "location": "Madhapur",
+      "rating": 4.6,
+      "reviews": 80,
+      "price": 350
+    }
+  ],
+  "bookings": [
+    {
+      "customerName": "kalyan",
+      "mobile": "9876543210",
+      "address": "manikonda hyderabad",
+      "bookingDate": "2026-12-09",
+      "bookingTime": "22:39",
+      "requirements": "good",
+      "providerId": "1",
+      "providerName": "Ramesh Kumar",
+      "category": "Electrician",
+      "price": 500,
+      "status": "Completed",
+      "createdAt": "2026-12-09T12:09:57.938Z",
+      "id": 1
+    },
+    {
+      "customerName": "pavan",
+      "mobile": "8976542310",
+      "address": "Kukatpally Hyderabad",
+      "bookingDate": "2026-12-10",
+      "bookingTime": "11:07",
+      "requirements": "quality",
+      "userId": 1,
+      "userName": "robert",
+      "userEmail": "robert@gmail.com",
+      "providerId": "1",
+      "providerName": "Ramesh Kumar",
+      "category": "Electrician",
+      "price": 500,
+      "status": "Confirmed",
+      "createdAt": "2026-12-09T13:37:48.872Z",
+      "id": 2
+    }
+  ],
+  "users": [
+    {
+      "name": "robert",
+      "email": "robert@gmail.com",
+      "phone": "8765432198",
+      "password": "robert@123",
+      "id": 1
+    }
+  ]
+}
