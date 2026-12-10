@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import API_URL from '../services/api'
 
 function AddProfessional() {
 
   const navigate = useNavigate()
+
+  const loggedInUser = JSON.parse(
+    localStorage.getItem('loggedInUser') || 'null'
+  )
 
   const [provider, setProvider] = useState({
     name: '',
@@ -36,9 +41,20 @@ function AddProfessional() {
 
     setMessage('')
 
-    // Custom validation
+    if (!loggedInUser?.id) {
+      setMessage('Please login before registering as a professional.')
+      setMessageType('danger')
+      return
+    }
+
     if (provider.name.trim().length < 3) {
       setMessage('Name must contain at least 3 characters.')
+      setMessageType('danger')
+      return
+    }
+
+    if (!provider.category) {
+      setMessage('Please select a service category.')
       setMessageType('danger')
       return
     }
@@ -49,25 +65,29 @@ function AddProfessional() {
       return
     }
 
-    if (Number(provider.experience) < 0) {
-      setMessage('Experience cannot be negative.')
+    if (provider.experience === '' || Number(provider.experience) < 0) {
+      setMessage('Please enter valid experience.')
       setMessageType('danger')
       return
     }
 
-    if (Number(provider.rating) < 0 || Number(provider.rating) > 5) {
+    if (
+      provider.rating === '' ||
+      Number(provider.rating) < 0 ||
+      Number(provider.rating) > 5
+    ) {
       setMessage('Rating must be between 0 and 5.')
       setMessageType('danger')
       return
     }
 
-    if (Number(provider.reviews) < 0) {
-      setMessage('Reviews cannot be negative.')
+    if (provider.reviews === '' || Number(provider.reviews) < 0) {
+      setMessage('Please enter valid reviews.')
       setMessageType('danger')
       return
     }
 
-    if (Number(provider.price) <= 0) {
+    if (provider.price === '' || Number(provider.price) <= 0) {
       setMessage('Price must be greater than zero.')
       setMessageType('danger')
       return
@@ -77,36 +97,46 @@ function AddProfessional() {
 
     try {
 
-      const response = await fetch('http://localhost:3000/providers', {
+      const response = await fetch(`${API_URL}/providers`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+
           ...provider,
+
           name: provider.name.trim(),
           location: provider.location.trim(),
+
           experience: Number(provider.experience),
           rating: Number(provider.rating),
           reviews: Number(provider.reviews),
-          price: Number(provider.price)
+          price: Number(provider.price),
+
+          // Associate professional with logged-in account
+          userId: loggedInUser.id,
+          userName: loggedInUser.name,
+          userEmail: loggedInUser.email
+
         })
       })
 
       if (!response.ok) {
-        throw new Error('Failed to add professional')
+        throw new Error('Failed to register professional.')
       }
 
-      setMessage('Professional added successfully!')
+      setMessage('Professional registered successfully!')
       setMessageType('success')
 
       setTimeout(() => {
-        navigate('/')
+        navigate('/dashboard')
       }, 1500)
 
     } catch (error) {
 
-      console.log(error)
+      console.error(error)
+
       setMessage(error.message || 'Something went wrong.')
       setMessageType('danger')
 
@@ -149,9 +179,11 @@ function AddProfessional() {
                 </div>
 
                 {message && (
+
                   <div className={`alert alert-${messageType}`}>
                     {message}
                   </div>
+
                 )}
 
                 <form onSubmit={handleSubmit}>
@@ -302,7 +334,23 @@ function AddProfessional() {
                     className="btn btn-primary w-100 py-3 fw-semibold"
                     disabled={loading}
                   >
-                    {loading ? 'Registering...' : 'Register Professional'}
+
+                    {loading ? (
+
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2"></span>
+                        Registering...
+                      </>
+
+                    ) : (
+
+                      <>
+                        <i className="bi bi-person-check me-2"></i>
+                        Register Professional
+                      </>
+
+                    )}
+
                   </button>
 
                 </form>
@@ -318,6 +366,7 @@ function AddProfessional() {
       </div>
 
     </section>
+
   )
 
 }

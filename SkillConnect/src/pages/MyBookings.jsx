@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import API_URL from '../services/api'
 
 function MyBookings() {
 
@@ -8,23 +9,27 @@ function MyBookings() {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [deletingId, setDeletingId] = useState(null)
   const [updatingId, setUpdatingId] = useState(null)
 
-  // Get logged-in user
   const loggedInUser = JSON.parse(
     localStorage.getItem('loggedInUser') || 'null'
   )
 
-  // Fetch only logged-in user's bookings
+  // Fetch logged-in user's bookings
   const fetchBookings = async () => {
+
+    if (!loggedInUser?.id) {
+      setBookings([])
+      setLoading(false)
+      return
+    }
 
     setLoading(true)
     setError('')
 
     try {
 
-      const response = await fetch('http://localhost:3000/bookings')
+      const response = await fetch(`${API_URL}/bookings`)
 
       if (!response.ok) {
         throw new Error('Unable to fetch bookings')
@@ -32,12 +37,15 @@ function MyBookings() {
 
       const data = await response.json()
 
-      // Filter bookings using logged-in user's ID
       const userBookings = data.filter(booking =>
-        String(booking.userId) === String(loggedInUser?.id)
+        String(booking.userId) === String(loggedInUser.id)
       )
 
-      setBookings(userBookings)
+      setBookings(
+        userBookings.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        )
+      )
 
     } catch (error) {
 
@@ -55,7 +63,7 @@ function MyBookings() {
     fetchBookings()
   }, [])
 
-  // Get badge color based on booking status
+  // Status badge
   const getStatusBadge = (status) => {
 
     switch ((status || 'Pending').toLowerCase()) {
@@ -95,35 +103,43 @@ function MyBookings() {
 
   }
 
-  // Update booking status using PATCH
-  const handleStatusUpdate = async (id, newStatus) => {
+  // Cancel booking without deleting history
+  const handleCancel = async (id) => {
+
+    const confirmCancel = window.confirm(
+      'Are you sure you want to cancel this booking?'
+    )
+
+    if (!confirmCancel) return
 
     setUpdatingId(id)
 
     try {
 
       const response = await fetch(
-        `http://localhost:3000/bookings/${id}`,
+        `${API_URL}/bookings/${id}`,
         {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            status: newStatus
+            status: 'Cancelled'
           })
         }
       )
 
       if (!response.ok) {
-        throw new Error('Unable to update booking status')
+        throw new Error('Unable to cancel booking')
       }
 
       const updatedBooking = await response.json()
 
       setBookings(prevBookings =>
         prevBookings.map(booking =>
-          booking.id === id ? updatedBooking : booking
+          String(booking.id) === String(id)
+            ? updatedBooking
+            : booking
         )
       )
 
@@ -134,46 +150,6 @@ function MyBookings() {
     } finally {
 
       setUpdatingId(null)
-
-    }
-
-  }
-
-  // Cancel booking
-  const handleCancel = async (id) => {
-
-    const confirmCancel = window.confirm(
-      'Are you sure you want to cancel this booking?'
-    )
-
-    if (!confirmCancel) return
-
-    setDeletingId(id)
-
-    try {
-
-      const response = await fetch(
-        `http://localhost:3000/bookings/${id}`,
-        {
-          method: 'DELETE'
-        }
-      )
-
-      if (!response.ok) {
-        throw new Error('Unable to cancel booking')
-      }
-
-      setBookings(prevBookings =>
-        prevBookings.filter(booking => booking.id !== id)
-      )
-
-    } catch (error) {
-
-      alert(error.message)
-
-    } finally {
-
-      setDeletingId(null)
 
     }
 
@@ -214,13 +190,40 @@ function MyBookings() {
 
       </div>
 
+      {/* Login Check */}
+
+      {!loggedInUser?.id && (
+
+        <div className="text-center py-5">
+
+          <i className="bi bi-person-lock display-1 text-secondary"></i>
+
+          <h4 className="fw-bold mt-3">
+            Login Required
+          </h4>
+
+          <p className="text-secondary">
+            Please login to view your bookings.
+          </p>
+
+          <button
+            className="btn btn-primary"
+            onClick={() => navigate('/login')}
+          >
+            Login Now
+          </button>
+
+        </div>
+
+      )}
+
       {/* Booking Count */}
 
-      {!loading && !error && (
+      {loggedInUser?.id && !loading && !error && (
 
         <div className="card border-0 shadow-sm mb-4">
 
-          <div className="card-body d-flex align-items-center justify-content-between">
+          <div className="card-body d-flex justify-content-between align-items-center">
 
             <div>
 
@@ -246,7 +249,7 @@ function MyBookings() {
 
       {/* Loading */}
 
-      {loading && (
+      {loggedInUser?.id && loading && (
 
         <div className="text-center py-5">
 
@@ -287,30 +290,33 @@ function MyBookings() {
 
       {/* Empty State */}
 
-      {!loading && !error && bookings.length === 0 && (
+      {!loading &&
+        !error &&
+        loggedInUser?.id &&
+        bookings.length === 0 && (
 
-        <div className="text-center py-5">
+          <div className="text-center py-5">
 
-          <i className="bi bi-calendar-x display-1 text-secondary"></i>
+            <i className="bi bi-calendar-x display-1 text-secondary"></i>
 
-          <h4 className="fw-bold mt-3">
-            No Bookings Yet
-          </h4>
+            <h4 className="fw-bold mt-3">
+              No Bookings Yet
+            </h4>
 
-          <p className="text-secondary">
-            You haven't booked any services yet.
-          </p>
+            <p className="text-secondary">
+              You haven't booked any services yet.
+            </p>
 
-          <button
-            className="btn btn-primary mt-2"
-            onClick={() => navigate('/')}
-          >
-            Explore Services
-          </button>
+            <button
+              className="btn btn-primary mt-2"
+              onClick={() => navigate('/')}
+            >
+              Explore Services
+            </button>
 
-        </div>
+          </div>
 
-      )}
+        )}
 
       {/* Booking Cards */}
 
@@ -323,6 +329,11 @@ function MyBookings() {
             const currentStatus = (
               booking.status || 'Pending'
             ).toLowerCase()
+
+            const canCancel = [
+              'pending',
+              'confirmed'
+            ].includes(currentStatus)
 
             return (
 
@@ -379,7 +390,7 @@ function MyBookings() {
 
                     <hr />
 
-                    {/* Schedule Information */}
+                    {/* Booking Schedule */}
 
                     <h6 className="fw-bold mb-3">
                       Booking Schedule
@@ -465,101 +476,73 @@ function MyBookings() {
 
                     </div>
 
-                    {/* Confirm Booking */}
+                    {/* Booking Status Messages */}
 
                     {currentStatus === 'pending' && (
 
-                      <button
-                        className="btn btn-success w-100 mt-4"
-                        onClick={() => handleStatusUpdate(booking.id, 'Confirmed')}
-                        disabled={
-                          updatingId === booking.id ||
-                          deletingId === booking.id
-                        }
-                      >
-
-                        {updatingId === booking.id ? (
-                          <>
-                            <span className="spinner-border spinner-border-sm me-2"></span>
-                            Updating...
-                          </>
-                        ) : (
-                          <>
-                            <i className="bi bi-check-circle me-2"></i>
-                            Confirm Booking
-                          </>
-                        )}
-
-                      </button>
-
-                    )}
-
-                    {/* Mark as Completed */}
-
-                    {currentStatus === 'confirmed' && (
-
-                      <button
-                        className="btn btn-primary w-100 mt-4"
-                        onClick={() => handleStatusUpdate(booking.id, 'Completed')}
-                        disabled={
-                          updatingId === booking.id ||
-                          deletingId === booking.id
-                        }
-                      >
-
-                        {updatingId === booking.id ? (
-                          <>
-                            <span className="spinner-border spinner-border-sm me-2"></span>
-                            Updating...
-                          </>
-                        ) : (
-                          <>
-                            <i className="bi bi-check2-all me-2"></i>
-                            Mark as Completed
-                          </>
-                        )}
-
-                      </button>
-
-                    )}
-
-                    {/* Completed Message */}
-
-                    {currentStatus === 'completed' && (
-
-                      <div className="alert alert-primary text-center mt-4 mb-0">
-                        <i className="bi bi-check-circle-fill me-2"></i>
-                        Service Completed
+                      <div className="alert alert-warning mt-4 mb-0">
+                        <i className="bi bi-hourglass-split me-2"></i>
+                        Waiting for professional confirmation.
                       </div>
 
                     )}
 
-                    {/* Cancel Button */}
+                    {currentStatus === 'confirmed' && (
 
-                    <button
-                      className="btn btn-outline-danger w-100 mt-3"
-                      onClick={() => handleCancel(booking.id)}
-                      disabled={
-                        deletingId === booking.id ||
-                        updatingId === booking.id ||
-                        currentStatus === 'completed' ||
-                        currentStatus === 'cancelled'
-                      }
-                    >
+                      <div className="alert alert-success mt-4 mb-0">
+                        <i className="bi bi-check-circle me-2"></i>
+                        Your booking has been confirmed.
+                      </div>
 
-                      {deletingId === booking.id ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-2"></span>
-                          Cancelling...
-                        </>
-                      ) : (
-                        <>
-                          <i className="bi bi-x-circle me-2"></i>
-                          Cancel Booking
-                        </>
-                      )}
+                    )}
 
-                    </button>
+                    {currentStatus === 'completed' && (
+
+                      <div className="alert alert-primary mt-4 mb-0">
+                        <i className="bi bi-check-circle-fill me-2"></i>
+                        Service successfully completed.
+                      </div>
+
+                    )}
+
+                    {currentStatus === 'cancelled' && (
+
+                      <div className="alert alert-danger mt-4 mb-0">
+                        <i className="bi bi-x-circle me-2"></i>
+                        This booking has been cancelled.
+                      </div>
+
+                    )}
+
+                    {/* Cancel Booking */}
+
+                    {canCancel && (
+
+                      <button
+                        className="btn btn-outline-danger w-100 mt-3"
+                        onClick={() => handleCancel(booking.id)}
+                        disabled={updatingId === booking.id}
+                      >
+
+                        {updatingId === booking.id ? (
+
+                          <>
+                            <span className="spinner-border spinner-border-sm me-2"></span>
+                            Cancelling...
+                          </>
+
+                        ) : (
+
+                          <>
+                            <i className="bi bi-x-circle me-2"></i>
+                            Cancel Booking
+                          </>
+
+                        )}
+
+                      </button>
+
+                    )}
 
                   </div>
 

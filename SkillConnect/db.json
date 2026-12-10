@@ -39,6 +39,32 @@
       "rating": 4.6,
       "reviews": 80,
       "price": 350
+    },
+    {
+      "name": "kalyan kumar",
+      "category": "Electrician",
+      "experience": 3,
+      "location": "Hyderabad",
+      "rating": 4.5,
+      "reviews": 10,
+      "price": 500,
+      "userId": 1,
+      "userName": "robert",
+      "userEmail": "robert@gmail.com",
+      "id": "YV9uHy5"
+    },
+    {
+      "name": "kumar",
+      "category": "Electrician",
+      "experience": 3,
+      "location": "Kukatpally",
+      "rating": 4,
+      "reviews": 8,
+      "price": 500,
+      "userId": 1,
+      "userName": "robert",
+      "userEmail": "robert@gmail.com",
+      "id": "fWsRYQx"
     }
   ],
   "bookings": [
@@ -74,6 +100,24 @@
       "status": "Confirmed",
       "createdAt": "2026-12-09T13:37:48.872Z",
       "id": 2
+    },
+    {
+      "customerName": "Rithu",
+      "mobile": "9111111118",
+      "address": "kukatpally",
+      "bookingDate": "2026-12-11",
+      "bookingTime": "18:41",
+      "requirements": "Be with requirements",
+      "userId": 2,
+      "userName": "demon",
+      "userEmail": "demon@gmail.com",
+      "providerId": "fWsRYQx",
+      "providerName": "kumar",
+      "category": "Electrician",
+      "price": 500,
+      "status": "Completed",
+      "createdAt": "2026-12-10T13:11:12.908Z",
+      "id": 3
     }
   ],
   "users": [
@@ -82,6 +126,23 @@
       "email": "robert@gmail.com",
       "phone": "8765432198",
       "password": "robert@123",
+      "id": 1
+    },
+    {
+      "name": "demon",
+      "email": "demon@gmail.com",
+      "phone": "9876543210",
+      "password": "Demon@123",
+      "id": 2
+    }
+  ],
+  "messages": [
+    {
+      "name": "pavan",
+      "email": "pavan@gmail.com",
+      "subject": "contact checking",
+      "message": "form",
+      "createdAt": "2026-12-10T09:59:28.509Z",
       "id": 1
     }
   ]

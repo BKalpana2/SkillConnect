@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import API_URL from '../services/api'
 
 function ProviderDetails() {
 
@@ -14,41 +16,53 @@ function ProviderDetails() {
   // Fetch professional details
   useEffect(() => {
 
-    fetch(`http://localhost:3000/providers/${id}`)
-      .then(response => {
+    const fetchProvider = async () => {
+
+      try {
+
+        setLoading(true)
+        setError('')
+
+        const response = await fetch(`${API_URL}/providers/${id}`)
+
         if (!response.ok) {
           throw new Error('Professional not found')
         }
-        return response.json()
-      })
-      .then(data => {
+
+        const data = await response.json()
         setProvider(data)
+
+      } catch (err) {
+
+        setError(err.message)
+
+      } finally {
+
         setLoading(false)
-      })
-      .catch(error => {
-        setError(error.message)
-        setLoading(false)
-      })
+
+      }
+
+    }
+
+    fetchProvider()
 
   }, [id])
 
-  // Delete professional using DELETE API
+  // Delete professional
   async function handleDelete() {
 
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this professional?'
     )
 
-    if (!confirmDelete) {
-      return
-    }
+    if (!confirmDelete) return
 
     setDeleting(true)
 
     try {
 
       const response = await fetch(
-        `http://localhost:3000/providers/${id}`,
+        `${API_URL}/providers/${id}`,
         {
           method: 'DELETE'
         }
@@ -62,9 +76,9 @@ function ProviderDetails() {
 
       navigate('/')
 
-    } catch (error) {
+    } catch (err) {
 
-      alert(error.message)
+      alert(err.message)
       setDeleting(false)
 
     }
@@ -76,7 +90,9 @@ function ProviderDetails() {
     return (
       <div className="container text-center py-5">
         <div className="spinner-border text-primary"></div>
-        <p className="mt-3">Loading professional details...</p>
+        <p className="mt-3 text-secondary">
+          Loading professional details...
+        </p>
       </div>
     )
   }
@@ -85,119 +101,282 @@ function ProviderDetails() {
   if (error) {
     return (
       <div className="container text-center py-5">
-        <h3>{error}</h3>
+
+        <i className="bi bi-exclamation-circle text-danger fs-1"></i>
+
+        <h3 className="fw-bold mt-3">
+          {error}
+        </h3>
+
         <button
           className="btn btn-primary mt-3"
           onClick={() => navigate('/')}
         >
           Back to Home
         </button>
+
       </div>
     )
   }
 
   return (
 
-    <section className="container py-5">
+    <section className="py-5 bg-light">
 
-      <button
-        className="btn btn-outline-primary mb-4"
-        onClick={() => navigate(-1)}
-      >
-        <i className="bi bi-arrow-left me-2"></i>
-        Back
-      </button>
+      <div className="container">
 
-      <div className="card shadow border-0 p-4">
+        {/* Back Button */}
 
-        <div className="text-center">
+        <button
+          className="btn btn-outline-primary mb-4"
+          onClick={() => navigate(-1)}
+        >
+          <i className="bi bi-arrow-left me-2"></i>
+          Back to Results
+        </button>
 
-          <div className="provider-avatar mx-auto">
-            <i className="bi bi-person-fill"></i>
+        <div className="row g-4">
+
+          {/* Left Profile Section */}
+
+          <div className="col-lg-4">
+
+            <div className="card border-0 shadow-sm rounded-4 h-100">
+
+              <div className="card-body text-center p-4">
+
+                <div className="provider-avatar mx-auto mt-3">
+                  <i className="bi bi-person-fill"></i>
+                </div>
+
+                <h3 className="fw-bold mt-4 mb-2">
+                  {provider.name}
+                </h3>
+
+                <span className="badge bg-primary-subtle text-primary px-3 py-2">
+                  {provider.category}
+                </span>
+
+                <div className="mt-3">
+
+                  <span className="badge bg-success-subtle text-success px-3 py-2">
+                    <i className="bi bi-circle-fill me-2 small"></i>
+                    Available for Booking
+                  </span>
+
+                </div>
+
+                <hr className="my-4" />
+
+                <div className="d-flex justify-content-center align-items-center gap-2">
+
+                  <i className="bi bi-star-fill text-warning fs-5"></i>
+
+                  <h5 className="fw-bold mb-0">
+                    {provider.rating}
+                  </h5>
+
+                  <span className="text-secondary small">
+                    ({provider.reviews} Reviews)
+                  </span>
+
+                </div>
+
+                <hr className="my-4" />
+
+                <div className="text-start">
+
+                  <div className="d-flex align-items-center mb-4">
+
+                    <div className="service-icon me-3"
+                      style={{ width: '45px', height: '45px', fontSize: '20px', borderRadius: '12px' }}
+                    >
+                      <i className="bi bi-briefcase"></i>
+                    </div>
+
+                    <div>
+                      <small className="text-secondary">
+                        Experience
+                      </small>
+                      <h6 className="fw-bold mb-0">
+                        {provider.experience} Years
+                      </h6>
+                    </div>
+
+                  </div>
+
+                  <div className="d-flex align-items-center">
+
+                    <div className="service-icon me-3"
+                      style={{ width: '45px', height: '45px', fontSize: '20px', borderRadius: '12px' }}
+                    >
+                      <i className="bi bi-geo-alt"></i>
+                    </div>
+
+                    <div>
+                      <small className="text-secondary">
+                        Service Location
+                      </small>
+                      <h6 className="fw-bold mb-0">
+                        {provider.location}
+                      </h6>
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
           </div>
 
-          <h2 className="fw-bold mt-3">
-            {provider.name}
-          </h2>
+          {/* Right Details Section */}
 
-          <h5 className="text-primary">
-            {provider.category}
-          </h5>
+          <div className="col-lg-8">
 
-          <span className="badge bg-success mt-2">
-            Available
-          </span>
+            <div className="card border-0 shadow-sm rounded-4 mb-4">
 
-        </div>
+              <div className="card-body p-4 p-md-5">
 
-        <hr />
+                <span className="text-primary fw-semibold">
+                  PROFESSIONAL DETAILS
+                </span>
 
-        <div className="row g-4 text-center">
+                <h3 className="fw-bold mt-2 mb-3">
+                  About This Professional
+                </h3>
 
-          <div className="col-md-4">
-            <i className="bi bi-star-fill text-warning fs-3"></i>
-            <h5 className="mt-2">{provider.rating}</h5>
-            <p className="text-secondary">
-              {provider.reviews} Reviews
-            </p>
-          </div>
+                <p className="text-secondary">
+                  Connect with {provider.name}, an experienced{' '}
+                  {provider.category.toLowerCase()} professional
+                  offering reliable home services in{' '}
+                  {provider.location}.
+                </p>
 
-          <div className="col-md-4">
-            <i className="bi bi-briefcase text-primary fs-3"></i>
-            <h5 className="mt-2">
-              {provider.experience} Years
-            </h5>
-            <p className="text-secondary">Experience</p>
-          </div>
+                <hr className="my-4" />
 
-          <div className="col-md-4">
-            <i className="bi bi-geo-alt text-danger fs-3"></i>
-            <h5 className="mt-2">{provider.location}</h5>
-            <p className="text-secondary">Location</p>
-          </div>
+                <h5 className="fw-bold mb-4">
+                  Service Information
+                </h5>
 
-        </div>
+                <div className="row g-4">
 
-        <hr />
+                  <div className="col-md-6">
 
-        <div className="text-center">
+                    <div className="bg-light rounded-3 p-3 h-100">
 
-          <h3 className="fw-bold">
-            ₹{provider.price}
-            <span className="text-secondary fs-6 fw-normal">
-              {' '}/ visit
-            </span>
-          </h3>
+                      <i className="bi bi-tools text-primary fs-3"></i>
 
-          <div className="d-flex justify-content-center gap-3 flex-wrap mt-3">
+                      <p className="text-secondary small mb-1 mt-2">
+                        Service Category
+                      </p>
 
-            {/* Edit Profile Button */}
-            <button
-              className="btn btn-outline-primary btn-lg px-4"
-              onClick={() => navigate(`/edit-professional/${provider.id}`)}
-            >
-              <i className="bi bi-pencil-square me-2"></i>
-              Edit Profile
-            </button>
+                      <h6 className="fw-bold mb-0">
+                        {provider.category}
+                      </h6>
 
-            {/* Book Now Button */}
-            <button
-              className="btn btn-primary btn-lg px-5"
-              onClick={() => navigate(`/book/${provider.id}`)}
-            >
-              <i className="bi bi-calendar-check me-2"></i>
-              Book Now
-            </button>
+                    </div>
 
-            {/* Delete Profile Button */}
-            <button
-              className="btn btn-danger btn-lg px-4"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              <i className="bi bi-trash me-2"></i>
-              {deleting ? 'Deleting...' : 'Delete Profile'}
-            </button>
+                  </div>
+
+                  <div className="col-md-6">
+
+                    <div className="bg-light rounded-3 p-3 h-100">
+
+                      <i className="bi bi-currency-rupee text-primary fs-3"></i>
+
+                      <p className="text-secondary small mb-1 mt-2">
+                        Starting Price
+                      </p>
+
+                      <h6 className="fw-bold mb-0">
+                        ₹{provider.price} / visit
+                      </h6>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* Booking Section */}
+
+            <div className="card border-0 shadow-sm rounded-4">
+
+              <div className="card-body p-4 p-md-5">
+
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                  <div>
+
+                    <small className="text-secondary">
+                      Starting Service Price
+                    </small>
+
+                    <h2 className="fw-bold text-primary mb-0">
+                      ₹{provider.price}
+                      <span className="text-secondary fs-6 fw-normal">
+                        {' '}/ visit
+                      </span>
+                    </h2>
+
+                  </div>
+
+                  <span className="badge bg-success-subtle text-success p-2">
+                    <i className="bi bi-check-circle me-1"></i>
+                    Available
+                  </span>
+
+                </div>
+
+                <hr className="my-4" />
+
+                <h5 className="fw-bold mb-2">
+                  Interested in this professional?
+                </h5>
+
+                <p className="text-secondary small">
+                  Book a service or manage this professional profile.
+                </p>
+
+                <div className="d-flex flex-wrap gap-2 mt-3">
+
+                  <button
+                    className="btn btn-primary btn-lg flex-grow-1"
+                    onClick={() => navigate(`/book/${provider.id}`)}
+                  >
+                    <i className="bi bi-calendar-check me-2"></i>
+                    Book Now
+                  </button>
+
+                  <button
+                    className="btn btn-outline-primary btn-lg"
+                    onClick={() => navigate(`/edit-professional/${provider.id}`)}
+                  >
+                    <i className="bi bi-pencil-square me-2"></i>
+                    Edit
+                  </button>
+
+                  <button
+                    className="btn btn-outline-danger btn-lg"
+                    onClick={handleDelete}
+                    disabled={deleting}
+                  >
+                    <i className="bi bi-trash me-2"></i>
+                    {deleting ? 'Deleting...' : 'Delete'}
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
 
           </div>
 

@@ -1,4 +1,13 @@
+import { Link } from 'react-router-dom'
+
 function ServiceCard({ icon, title, description }) {
+
+  const handleServiceSearch = () => {
+    const service = encodeURIComponent(title)
+
+    return `/search?service=${service}&location=`
+  }
+
   return (
     <div className="col-lg-3 col-md-4 col-sm-6 mb-4">
 
@@ -14,9 +23,13 @@ function ServiceCard({ icon, title, description }) {
           {description}
         </p>
 
-        <button className="btn btn-outline-primary btn-sm mt-auto">
+        <Link
+          to={handleServiceSearch()}
+          className="btn btn-outline-primary btn-sm mt-auto"
+        >
           Explore Services
-        </button>
+          <i className="bi bi-arrow-right ms-2"></i>
+        </Link>
 
       </div>
 

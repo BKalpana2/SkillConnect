@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import API_URL from '../services/api'
 
 function EditProfessional() {
 
@@ -23,22 +24,34 @@ function EditProfessional() {
 
   useEffect(() => {
 
-    fetch(`http://localhost:3000/providers/${id}`)
-      .then(response => {
+    async function fetchProvider() {
+
+      try {
+
+        const response = await fetch(`${API_URL}/providers/${id}`)
+
         if (!response.ok) {
           throw new Error('Professional not found')
         }
-        return response.json()
-      })
-      .then(data => {
+
+        const data = await response.json()
+
         setProvider(data)
-        setLoading(false)
-      })
-      .catch(error => {
+
+      } catch (error) {
+
         setMessage(error.message)
         setMessageType('danger')
+
+      } finally {
+
         setLoading(false)
-      })
+
+      }
+
+    }
+
+    fetchProvider()
 
   }, [id])
 
@@ -57,8 +70,16 @@ function EditProfessional() {
 
     e.preventDefault()
 
+    setMessage('')
+
     if (provider.name.trim().length < 3) {
       setMessage('Name must contain at least 3 characters')
+      setMessageType('danger')
+      return
+    }
+
+    if (!provider.category) {
+      setMessage('Please select a service category')
       setMessageType('danger')
       return
     }
@@ -69,54 +90,60 @@ function EditProfessional() {
       return
     }
 
-    if (Number(provider.experience) < 0 || provider.experience === '') {
+    if (provider.experience === '' || Number(provider.experience) < 0) {
       setMessage('Experience cannot be negative')
       setMessageType('danger')
       return
     }
 
     if (
+      provider.rating === '' ||
       Number(provider.rating) < 0 ||
-      Number(provider.rating) > 5 ||
-      provider.rating === ''
+      Number(provider.rating) > 5
     ) {
       setMessage('Rating must be between 0 and 5')
       setMessageType('danger')
       return
     }
 
-    if (Number(provider.reviews) < 0 || provider.reviews === '') {
+    if (provider.reviews === '' || Number(provider.reviews) < 0) {
       setMessage('Reviews cannot be negative')
       setMessageType('danger')
       return
     }
 
-    if (Number(provider.price) <= 0 || provider.price === '') {
+    if (provider.price === '' || Number(provider.price) <= 0) {
       setMessage('Price must be greater than 0')
       setMessageType('danger')
       return
     }
 
     setUpdating(true)
-    setMessage('')
 
     try {
 
       const response = await fetch(
-        `http://localhost:3000/providers/${id}`,
+        `${API_URL}/providers/${id}`,
         {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
+
             ...provider,
+
             name: provider.name.trim(),
             location: provider.location.trim(),
+
             experience: Number(provider.experience),
             rating: Number(provider.rating),
             reviews: Number(provider.reviews),
             price: Number(provider.price)
+
+            // Existing userId, userName and userEmail are preserved
+            // because they are included in ...provider.
+
           })
         }
       )
@@ -134,7 +161,7 @@ function EditProfessional() {
 
     } catch (error) {
 
-      setMessage(error.message)
+      setMessage(error.message || 'Something went wrong')
       setMessageType('danger')
 
     } finally {
@@ -146,12 +173,14 @@ function EditProfessional() {
   }
 
   if (loading) {
+
     return (
       <div className="container text-center py-5">
         <div className="spinner-border text-primary"></div>
         <p className="mt-3">Loading professional details...</p>
       </div>
     )
+
   }
 
   return (
@@ -335,6 +364,7 @@ function EditProfessional() {
                   type="button"
                   className="btn btn-outline-secondary w-100 mt-2"
                   onClick={() => navigate(`/provider/${id}`)}
+                  disabled={updating}
                 >
                   Cancel
                 </button>

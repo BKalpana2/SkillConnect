@@ -1,5 +1,7 @@
+
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import API_URL from '../services/api'
 
 function Dashboard() {
 
@@ -29,8 +31,8 @@ function Dashboard() {
         setError('')
 
         const [bookingResponse, providerResponse] = await Promise.all([
-          fetch('http://localhost:3000/bookings'),
-          fetch('http://localhost:3000/providers')
+          fetch(`${API_URL}/bookings`),
+          fetch(`${API_URL}/providers`)
         ])
 
         if (!bookingResponse.ok || !providerResponse.ok) {

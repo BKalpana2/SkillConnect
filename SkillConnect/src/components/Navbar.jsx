@@ -13,23 +13,18 @@ function Navbar() {
     JSON.parse(localStorage.getItem('loggedInUser') || 'null')
   )
 
-  // Handle logout
   const handleLogout = () => {
 
-    // Remove login information
     localStorage.removeItem('isLoggedIn')
     localStorage.removeItem('loggedInUser')
 
-    // Update Navbar state
     setIsLoggedIn(false)
     setLoggedInUser(null)
 
-    // Navigate to Login page
     navigate('/login')
 
   }
 
-  // Listen for localStorage changes from other tabs
   useEffect(() => {
 
     const handleStorageChange = () => {
@@ -42,10 +37,22 @@ function Navbar() {
 
     }
 
+    const handleLoginChange = () => {
+
+      setIsLoggedIn(localStorage.getItem('isLoggedIn') === 'true')
+
+      setLoggedInUser(
+        JSON.parse(localStorage.getItem('loggedInUser') || 'null')
+      )
+
+    }
+
     window.addEventListener('storage', handleStorageChange)
+    window.addEventListener('loginStatusChanged', handleLoginChange)
 
     return () => {
       window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('loginStatusChanged', handleLoginChange)
     }
 
   }, [])
@@ -56,14 +63,10 @@ function Navbar() {
 
       <div className="container">
 
-        {/* Logo */}
-
         <Link className="navbar-brand fw-bold fs-3 text-primary" to="/">
           <i className="bi bi-tools me-2"></i>
           SkillConnect
         </Link>
-
-        {/* Mobile Toggle */}
 
         <button
           className="navbar-toggler"
@@ -76,8 +79,6 @@ function Navbar() {
         >
           <span className="navbar-toggler-icon"></span>
         </button>
-
-        {/* Navigation Links */}
 
         <div className="collapse navbar-collapse" id="navbarMenu">
 
@@ -95,17 +96,33 @@ function Navbar() {
               </NavLink>
             </li>
 
-            <li className="nav-item">
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                }
-                to="/dashboard"
-              >
-                <i className="bi bi-grid me-1"></i>
-                Dashboard
-              </NavLink>
-            </li>
+            {isLoggedIn && (
+              <>
+                <li className="nav-item">
+                  <NavLink
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
+                    }
+                    to="/dashboard"
+                  >
+                    <i className="bi bi-grid me-1"></i>
+                    Customer Dashboard
+                  </NavLink>
+                </li>
+
+                <li className="nav-item">
+                  <NavLink
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
+                    }
+                    to="/provider-dashboard"
+                  >
+                    <i className="bi bi-person-workspace me-1"></i>
+                    Provider Dashboard
+                  </NavLink>
+                </li>
+              </>
+            )}
 
             <li className="nav-item">
               <NavLink
@@ -118,16 +135,18 @@ function Navbar() {
               </NavLink>
             </li>
 
-            <li className="nav-item">
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                }
-                to="/bookings"
-              >
-                My Bookings
-              </NavLink>
-            </li>
+            {isLoggedIn && (
+              <li className="nav-item">
+                <NavLink
+                  className={({ isActive }) =>
+                    `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
+                  }
+                  to="/bookings"
+                >
+                  My Bookings
+                </NavLink>
+              </li>
+            )}
 
             <li className="nav-item">
               <NavLink
@@ -153,13 +172,19 @@ function Navbar() {
 
           </ul>
 
-          {/* Authentication Buttons */}
-
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex align-items-center gap-2 flex-wrap">
 
             {isLoggedIn ? (
 
               <>
+
+                <Link
+                  to="/add-professional"
+                  className="btn btn-outline-primary"
+                >
+                  <i className="bi bi-person-plus-fill me-2"></i>
+                  Join as Professional
+                </Link>
 
                 <span className="fw-semibold text-dark">
                   <i className="bi bi-person-circle text-primary me-2"></i>
@@ -180,17 +205,11 @@ function Navbar() {
 
               <>
 
-                <Link
-                  to="/login"
-                  className="btn btn-outline-primary px-4"
-                >
+                <Link to="/login" className="btn btn-outline-primary px-4">
                   Login
                 </Link>
 
-                <Link
-                  to="/register"
-                  className="btn btn-primary px-4"
-                >
+                <Link to="/register" className="btn btn-primary px-4">
                   Register
                 </Link>
 

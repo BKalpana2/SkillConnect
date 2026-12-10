@@ -19,6 +19,10 @@ import Login from './pages/Login'
 
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
+import About from './pages/About'
+import Contact from './pages/Contact'
+import SearchResults from './pages/SearchResults'
+import ProviderDashboard from './pages/ProviderDashboard'
 
 function App() {
 
@@ -49,14 +53,19 @@ function App() {
         />
 
         <Route
-          path="/about"
-          element={<h1>About SkillConnect</h1>}
-        />
+  path="/search"
+  element={<SearchResults />}
+/>
+
+      <Route
+  path="/about"
+  element={<About />}
+/>
 
         <Route
-          path="/contact"
-          element={<h1>Contact Us</h1>}
-        />
+  path="/contact"
+  element={<Contact />}
+/>
 
         <Route
           path="/provider/:id"
@@ -129,6 +138,15 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+  path="/provider-dashboard"
+  element={
+    <ProtectedRoute>
+      <ProviderDashboard />
+    </ProtectedRoute>
+  }
+/>
 
       </Routes>
 
