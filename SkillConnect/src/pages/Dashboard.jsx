@@ -1,15 +1,15 @@
 
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import API_URL from '../services/api'
 import VoiceBooking from '../components/VoiceBooking'
+import { useEffect, useRef, useState } from 'react'
 
 function Dashboard() {
 
   const loggedInUser = JSON.parse(
     localStorage.getItem('loggedInUser') || 'null'
   )
-
+  const audioRef = useRef(null)
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -49,52 +49,67 @@ function Dashboard() {
     SkillConnect का उपयोग करने के लिए धन्यवाद।`
   }
 
-  const stopAudio = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
-    }
-
-    setIsSpeaking(false)
+ const stopAudio = () => {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel()
   }
+
+  if (audioRef.current) {
+    audioRef.current.pause()
+    audioRef.current.currentTime = 0
+  }
+
+  setIsSpeaking(false)
+}
 
   const playAudioInstructions = () => {
-
-    console.log(
-  window.speechSynthesis.getVoices().map(voice => ({
-    name: voice.name,
-    language: voice.lang
-  }))
-)
-
-    if (!('speechSynthesis' in window)) {
-      alert('Audio assistance is not supported in this browser.')
-      return
-    }
-
+  // Telugu: Play the downloaded Telugu MP3
+  if (audioLanguage === 'te-IN') {
     stopAudio()
 
-    const utterance = new SpeechSynthesisUtterance(
-      audioInstructions[audioLanguage]
-    )
+    const audio = new Audio('/audio/telugu-welcome.mp3')
 
-    utterance.lang = audioLanguage
-    utterance.rate = 0.85
-    utterance.pitch = 1
+    audio.onplay = () => setIsSpeaking(true)
 
-    utterance.onstart = () => {
-      setIsSpeaking(true)
-    }
+    audio.onended = () => setIsSpeaking(false)
 
-    utterance.onend = () => {
+    audio.onerror = () => {
       setIsSpeaking(false)
+      alert('Unable to play Telugu audio.')
     }
 
-    utterance.onerror = () => {
+    audioRef.current = audio
+
+    audio.play().catch(() => {
       setIsSpeaking(false)
-    }
+      alert('Unable to play Telugu audio.')
+    })
 
-    window.speechSynthesis.speak(utterance)
+    return
   }
+
+  // English and Hindi: Use browser speech
+  if (!('speechSynthesis' in window)) {
+    alert('Audio assistance is not supported in this browser.')
+    return
+  }
+
+  stopAudio()
+
+  const utterance = new SpeechSynthesisUtterance(
+    audioInstructions[audioLanguage]
+  )
+
+  utterance.lang = audioLanguage
+  utterance.rate = 0.85
+  utterance.pitch = 1
+
+  utterance.onstart = () => setIsSpeaking(true)
+  utterance.onend = () => setIsSpeaking(false)
+  utterance.onerror = () => setIsSpeaking(false)
+
+  window.speechSynthesis.speak(utterance)
+}
 
   // Stop audio when leaving the dashboard
   useEffect(() => {

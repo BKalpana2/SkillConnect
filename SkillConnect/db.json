@@ -146,7 +146,7 @@
       "providerName": "Ramesh Kumar",
       "category": "Electrician",
       "price": 500,
-      "status": "Pending",
+      "status": "Cancelled",
       "createdAt": "2026-12-11T10:32:11.972Z",
       "id": 4
     }

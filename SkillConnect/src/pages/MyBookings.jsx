@@ -3,21 +3,20 @@ import { useNavigate } from 'react-router-dom'
 import API_URL from '../services/api'
 
 function MyBookings() {
-
   const navigate = useNavigate()
 
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [updatingId, setUpdatingId] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
 
   const loggedInUser = JSON.parse(
     localStorage.getItem('loggedInUser') || 'null'
   )
 
-  // Fetch logged-in user's bookings
+  // Fetch logged-in customer's bookings
   const fetchBookings = async () => {
-
     if (!loggedInUser?.id) {
       setBookings([])
       setLoading(false)
@@ -25,87 +24,101 @@ function MyBookings() {
     }
 
     setLoading(true)
+    setRefreshing(true)
     setError('')
 
     try {
-
       const response = await fetch(`${API_URL}/bookings`)
 
       if (!response.ok) {
-        throw new Error('Unable to fetch bookings')
+        throw new Error('Unable to fetch bookings.')
       }
 
       const data = await response.json()
 
-      const userBookings = data.filter(booking =>
-        String(booking.userId) === String(loggedInUser.id)
-      )
-
-      setBookings(
-        userBookings.sort(
-          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      const userBookings = data
+        .filter(
+          booking =>
+            String(booking.userId) === String(loggedInUser.id)
         )
-      )
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt || 0) -
+            new Date(a.createdAt || 0)
+        )
 
+      setBookings(userBookings)
     } catch (error) {
-
       setError(error.message)
-
     } finally {
-
       setLoading(false)
-
+      setRefreshing(false)
     }
-
   }
 
   useEffect(() => {
     fetchBookings()
   }, [])
 
-  // Status badge
-  const getStatusBadge = (status) => {
-
+  // Status badge styling
+  const getStatusBadge = status => {
     switch ((status || 'Pending').toLowerCase()) {
-
       case 'pending':
-        return 'bg-warning text-dark'
+        return 'bg-warning-subtle text-warning-emphasis'
 
       case 'confirmed':
-        return 'bg-success'
+        return 'bg-success-subtle text-success-emphasis'
 
       case 'completed':
-        return 'bg-primary'
+        return 'bg-primary-subtle text-primary'
 
       case 'cancelled':
-        return 'bg-danger'
+        return 'bg-danger-subtle text-danger'
 
       default:
-        return 'bg-secondary'
-
+        return 'bg-secondary-subtle text-secondary'
     }
+  }
 
+  // Status icon
+  const getStatusIcon = status => {
+    switch ((status || 'Pending').toLowerCase()) {
+      case 'pending':
+        return 'bi-clock-history'
+
+      case 'confirmed':
+        return 'bi-check-circle-fill'
+
+      case 'completed':
+        return 'bi-check2-all'
+
+      case 'cancelled':
+        return 'bi-x-circle-fill'
+
+      default:
+        return 'bi-info-circle'
+    }
   }
 
   // Format date
-  const formatDate = (date) => {
-
+  const formatDate = date => {
     if (!date) return 'Not available'
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString(
-      'en-IN',
-      {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      }
-    )
+    const parsedDate = new Date(`${date}T00:00:00`)
 
+    if (Number.isNaN(parsedDate.getTime())) {
+      return date
+    }
+
+    return parsedDate.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    })
   }
 
   // Cancel booking without deleting history
-  const handleCancel = async (id) => {
-
+  const handleCancel = async id => {
     const confirmCancel = window.confirm(
       'Are you sure you want to cancel this booking?'
     )
@@ -115,7 +128,6 @@ function MyBookings() {
     setUpdatingId(id)
 
     try {
-
       const response = await fetch(
         `${API_URL}/bookings/${id}`,
         {
@@ -130,187 +142,403 @@ function MyBookings() {
       )
 
       if (!response.ok) {
-        throw new Error('Unable to cancel booking')
+        throw new Error('Unable to cancel booking.')
       }
 
       const updatedBooking = await response.json()
 
-      setBookings(prevBookings =>
-        prevBookings.map(booking =>
+      setBookings(previousBookings =>
+        previousBookings.map(booking =>
           String(booking.id) === String(id)
             ? updatedBooking
             : booking
         )
       )
-
     } catch (error) {
-
       alert(error.message)
-
     } finally {
-
       setUpdatingId(null)
-
     }
-
   }
 
-  return (
+  // Booking statistics
+  const totalBookings = bookings.length
 
-    <section className="container py-5">
+  const pendingBookings = bookings.filter(
+    booking =>
+      (booking.status || 'Pending').toLowerCase() === 'pending'
+  ).length
 
-      {/* Page Heading */}
+  const confirmedBookings = bookings.filter(
+    booking => booking.status?.toLowerCase() === 'confirmed'
+  ).length
 
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-5">
+  const completedBookings = bookings.filter(
+    booking => booking.status?.toLowerCase() === 'completed'
+  ).length
 
-        <div>
+  const cancelledBookings = bookings.filter(
+    booking => booking.status?.toLowerCase() === 'cancelled'
+  ).length
 
-          <span className="text-primary fw-bold">
-            BOOKING HISTORY
-          </span>
+  const statistics = [
+    {
+      title: 'Total Bookings',
+      count: totalBookings,
+      icon: 'bi-calendar-check',
+      color: '#3156c9'
+    },
+    {
+      title: 'Pending',
+      count: pendingBookings,
+      icon: 'bi-clock-history',
+      color: '#b7791f'
+    },
+    {
+      title: 'Confirmed',
+      count: confirmedBookings,
+      icon: 'bi-check-circle',
+      color: '#16845b'
+    },
+    {
+      title: 'Completed',
+      count: completedBookings,
+      icon: 'bi-check2-all',
+      color: '#087e9b'
+    }
+  ]
 
-          <h2 className="fw-bold mt-2">
-            My Bookings
-          </h2>
+  // Login check
+  if (!loggedInUser?.id) {
+    return (
+      <main className="container py-5 text-center">
+        <div className="booking-panel p-5">
+          <i
+            className="bi bi-person-lock display-1 text-primary"
+            aria-hidden="true"
+          ></i>
 
-          <p className="text-secondary mb-0">
-            View and manage your service bookings.
-          </p>
-
-        </div>
-
-        <button
-          className="btn btn-outline-primary mt-3 mt-md-0"
-          onClick={fetchBookings}
-          disabled={loading}
-        >
-          <i className="bi bi-arrow-clockwise me-2"></i>
-          Refresh
-        </button>
-
-      </div>
-
-      {/* Login Check */}
-
-      {!loggedInUser?.id && (
-
-        <div className="text-center py-5">
-
-          <i className="bi bi-person-lock display-1 text-secondary"></i>
-
-          <h4 className="fw-bold mt-3">
+          <h1 className="h3 fw-bold mt-4">
             Login Required
-          </h4>
+          </h1>
 
           <p className="text-secondary">
             Please login to view your bookings.
           </p>
 
           <button
-            className="btn btn-primary"
+            className="btn btn-primary rounded-pill px-4 py-3"
             onClick={() => navigate('/login')}
           >
             Login Now
           </button>
-
         </div>
+      </main>
+    )
+  }
 
-      )}
+  return (
+    <main className="my-bookings-page py-4 py-lg-5">
 
-      {/* Booking Count */}
+      <style>{`
+        .my-bookings-page {
+          min-height: 70vh;
+          background: #f5f7fc;
+        }
 
-      {loggedInUser?.id && !loading && !error && (
+        .booking-container {
+          max-width: 1240px;
+        }
 
-        <div className="card border-0 shadow-sm mb-4">
+        .booking-hero {
+          background: linear-gradient(
+            120deg,
+            #142b66,
+            #3156c9,
+            #7356c8
+          );
+          border-radius: 24px;
+        }
 
-          <div className="card-body d-flex justify-content-between align-items-center">
+        .booking-panel {
+          background: white;
+          border: 1px solid #e9edf5;
+          border-radius: 22px;
+          box-shadow: 0 8px 28px rgba(27,45,88,.07);
+        }
 
-            <div>
+        .booking-stat {
+          background: white;
+          border: 1px solid #e9edf5;
+          border-radius: 20px;
+          transition: transform .2s ease,
+                      box-shadow .2s ease;
+        }
 
-              <p className="text-secondary mb-1">
-                Total Bookings
+        .booking-stat:hover,
+        .booking-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 28px rgba(27,45,88,.12);
+        }
+
+        .booking-card {
+          border: 1px solid #e9edf5;
+          border-radius: 22px;
+          transition: transform .2s ease,
+                      box-shadow .2s ease;
+        }
+
+        .booking-icon {
+          width: 48px;
+          height: 48px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 15px;
+          background: #eaf0ff;
+          color: #3156c9;
+          font-size: 23px;
+        }
+
+        .booking-action {
+          min-height: 48px;
+          font-weight: 600;
+        }
+
+        .my-bookings-page button:focus-visible,
+        .my-bookings-page a:focus-visible {
+          outline: 3px solid #f0ad4e;
+          outline-offset: 3px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .booking-stat,
+          .booking-card {
+            transition: none;
+          }
+        }
+      `}</style>
+
+      <div className="container booking-container">
+
+        {/* Page Header */}
+
+        <section
+          className="booking-hero text-white shadow p-4 p-lg-5 mb-4"
+          aria-labelledby="bookings-heading"
+        >
+          <div className="row align-items-center">
+
+            <div className="col-lg-8">
+
+              <span className="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-3">
+                CUSTOMER BOOKING HISTORY
+              </span>
+
+              <h1
+                id="bookings-heading"
+                className="display-6 fw-bold mb-3"
+              >
+                My Bookings
+              </h1>
+
+              <p className="fs-5 text-white-50 mb-4">
+                Manage your home service requests and track
+                your booking progress.
               </p>
 
-              <h3 className="fw-bold mb-0">
-                {bookings.length}
-              </h3>
+              <button
+                className="btn btn-light text-primary rounded-pill px-4 py-3 booking-action"
+                onClick={() => navigate('/services')}
+              >
+                <i className="bi bi-plus-circle me-2"></i>
+                Book a New Service
+              </button>
 
             </div>
 
-            <div className="feature-icon">
-              <i className="bi bi-calendar-check"></i>
+            <div className="col-lg-4 text-center d-none d-lg-block">
+              <i
+                className="bi bi-calendar2-check-fill"
+                style={{
+                  fontSize: '110px',
+                  opacity: 0.85
+                }}
+                aria-hidden="true"
+              ></i>
             </div>
 
           </div>
+        </section>
 
-        </div>
+        {/* Booking Statistics */}
 
-      )}
+        {!loading && !error && (
 
-      {/* Loading */}
+          <section
+            className="row g-3 mb-4"
+            aria-label="Booking statistics"
+          >
 
-      {loggedInUser?.id && loading && (
+            {statistics.map(item => (
 
-        <div className="text-center py-5">
+              <div className="col-sm-6 col-xl-3" key={item.title}>
 
-          <div className="spinner-border text-primary"></div>
+                <article className="booking-stat p-4 h-100">
 
-          <p className="mt-3">
-            Loading bookings...
-          </p>
+                  <div className="d-flex justify-content-between align-items-center mb-3">
 
-        </div>
+                    <div
+                      className="rounded-4 p-3"
+                      style={{
+                        background: `${item.color}15`
+                      }}
+                    >
+                      <i
+                        className={`bi ${item.icon} fs-3`}
+                        style={{ color: item.color }}
+                        aria-hidden="true"
+                      ></i>
+                    </div>
 
-      )}
+                    <span className="small text-secondary">
+                      Your activity
+                    </span>
 
-      {/* Error */}
+                  </div>
 
-      {!loading && error && (
+                  <p className="display-6 fw-bold mb-1">
+                    {item.count}
+                  </p>
 
-        <div className="alert alert-danger text-center">
+                  <h2 className="h6 fw-bold mb-0">
+                    {item.title}
+                  </h2>
 
-          <i className="bi bi-exclamation-triangle me-2"></i>
+                </article>
 
-          {error}
+              </div>
 
-          <div>
+            ))}
+
+          </section>
+
+        )}
+
+        {/* Booking List Heading */}
+
+        <div className="booking-panel p-3 p-md-4 mb-4">
+
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <div>
+
+              <h2 className="h4 fw-bold mb-1">
+                Your Service Requests
+              </h2>
+
+              <p className="text-secondary mb-0">
+                View your booking details and current status.
+              </p>
+
+            </div>
 
             <button
-              className="btn btn-outline-danger mt-3"
+              type="button"
+              className="btn btn-outline-primary rounded-pill px-4 py-2 booking-action"
               onClick={fetchBookings}
+              disabled={loading}
+              aria-label="Refresh your bookings"
             >
-              Try Again
+              {refreshing ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                  Refreshing...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-arrow-clockwise me-2"></i>
+                  Refresh
+                </>
+              )}
             </button>
 
           </div>
 
         </div>
 
-      )}
+        {/* Loading */}
 
-      {/* Empty State */}
+        {loading && (
 
-      {!loading &&
-        !error &&
-        loggedInUser?.id &&
-        bookings.length === 0 && (
+          <div
+            className="booking-panel text-center p-5"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="spinner-border text-primary">
+              <span className="visually-hidden">
+                Loading bookings
+              </span>
+            </div>
 
-          <div className="text-center py-5">
+            <p className="text-secondary mt-3 mb-0">
+              Loading your bookings...
+            </p>
 
-            <i className="bi bi-calendar-x display-1 text-secondary"></i>
+          </div>
 
-            <h4 className="fw-bold mt-3">
+        )}
+
+        {/* Error */}
+
+        {!loading && error && (
+
+          <div className="alert alert-danger rounded-4 p-4" role="alert">
+
+            <i className="bi bi-exclamation-triangle-fill me-2"></i>
+
+            {error}
+
+            <div className="mt-3">
+
+              <button
+                className="btn btn-outline-danger rounded-pill px-4"
+                onClick={fetchBookings}
+              >
+                Try Again
+              </button>
+
+            </div>
+
+          </div>
+
+        )}
+
+        {/* Empty State */}
+
+        {!loading && !error && bookings.length === 0 && (
+
+          <div className="booking-panel text-center p-5">
+
+            <div className="booking-icon mx-auto mb-3">
+              <i className="bi bi-calendar-x"></i>
+            </div>
+
+            <h2 className="h4 fw-bold">
               No Bookings Yet
-            </h4>
+            </h2>
 
-            <p className="text-secondary">
+            <p className="text-secondary mb-4">
               You haven't booked any services yet.
+              Find a trusted professional to get started.
             </p>
 
             <button
-              className="btn btn-primary mt-2"
-              onClick={() => navigate('/')}
+              className="btn btn-primary rounded-pill px-4 py-3 booking-action"
+              onClick={() => navigate('/services')}
             >
+              <i className="bi bi-search me-2"></i>
               Explore Services
             </button>
 
@@ -318,250 +546,338 @@ function MyBookings() {
 
         )}
 
-      {/* Booking Cards */}
+        {/* Booking Cards */}
 
-      {!loading && !error && bookings.length > 0 && (
+        {!loading && !error && bookings.length > 0 && (
 
-        <div className="row g-4">
+          <section
+            className="row g-4"
+            aria-label="Your bookings"
+          >
 
-          {bookings.map(booking => {
+            {bookings.map(booking => {
 
-            const currentStatus = (
-              booking.status || 'Pending'
-            ).toLowerCase()
+              const currentStatus = (
+                booking.status || 'Pending'
+              ).toLowerCase()
 
-            const canCancel = [
-              'pending',
-              'confirmed'
-            ].includes(currentStatus)
+              const canCancel = [
+                'pending',
+                'confirmed'
+              ].includes(currentStatus)
 
-            return (
+              return (
 
-              <div className="col-lg-6" key={booking.id}>
+                <div
+                  className="col-lg-6"
+                  key={booking.id}
+                >
 
-                <div className="card border-0 shadow-sm rounded-4 h-100">
+                  <article className="booking-card bg-white shadow-sm h-100">
 
-                  <div className="card-body p-4">
+                    <div className="p-4">
 
-                    {/* Professional Information */}
+                      {/* Professional */}
 
-                    <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                      <div className="d-flex justify-content-between align-items-start gap-3">
 
-                      <div>
+                        <div className="d-flex align-items-center gap-3">
 
-                        <h5 className="fw-bold mb-1">
-                          {booking.providerName}
-                        </h5>
+                          <div className="booking-icon flex-shrink-0">
+                            <i className="bi bi-person-fill"></i>
+                          </div>
 
-                        <span className="text-primary fw-semibold">
-                          {booking.category}
+                          <div>
+
+                            <h3 className="h5 fw-bold mb-1">
+                              {booking.providerName || 'Professional'}
+                            </h3>
+
+                            <span className="text-primary fw-semibold">
+                              {booking.category || 'Service'}
+                            </span>
+
+                          </div>
+
+                        </div>
+
+                        <span
+                          className={`badge rounded-pill px-3 py-2 ${getStatusBadge(booking.status)}`}
+                          aria-label={`Booking status: ${booking.status || 'Pending'}`}
+                        >
+                          <i
+                            className={`bi ${getStatusIcon(booking.status)} me-1`}
+                            aria-hidden="true"
+                          ></i>
+                          {booking.status || 'Pending'}
                         </span>
 
                       </div>
 
-                      <span className={`badge ${getStatusBadge(booking.status)} px-3 py-2`}>
-                        {booking.status || 'Pending'}
-                      </span>
+                      <hr className="my-4" />
 
-                    </div>
+                      {/* Customer Information */}
 
-                    <hr />
+                      <h4 className="h6 fw-bold mb-3">
+                        <i className="bi bi-person-lines-fill text-primary me-2"></i>
+                        Customer Information
+                      </h4>
 
-                    {/* Customer Information */}
+                      <div className="mb-3">
 
-                    <h6 className="fw-bold mb-3">
-                      Customer Information
-                    </h6>
-
-                    <p>
-                      <i className="bi bi-person me-2 text-primary"></i>
-                      {booking.customerName}
-                    </p>
-
-                    <p>
-                      <i className="bi bi-telephone me-2 text-primary"></i>
-                      {booking.mobile}
-                    </p>
-
-                    <p>
-                      <i className="bi bi-geo-alt me-2 text-primary"></i>
-                      {booking.address}
-                    </p>
-
-                    <hr />
-
-                    {/* Booking Schedule */}
-
-                    <h6 className="fw-bold mb-3">
-                      Booking Schedule
-                    </h6>
-
-                    <div className="row">
-
-                      <div className="col-6">
-
-                        <p className="text-secondary small mb-1">
-                          Date
+                        <p className="mb-2">
+                          <i className="bi bi-person text-primary me-2"></i>
+                          <strong>Name:</strong>{' '}
+                          {booking.customerName || 'Not available'}
                         </p>
 
-                        <p className="fw-semibold">
-                          <i className="bi bi-calendar text-primary me-2"></i>
-                          {formatDate(booking.bookingDate)}
+                        <p className="mb-2">
+                          <i className="bi bi-telephone text-primary me-2"></i>
+                          <strong>Mobile:</strong>{' '}
+                          {booking.mobile || 'Not available'}
+                        </p>
+
+                        <p className="mb-0">
+                          <i className="bi bi-geo-alt text-primary me-2"></i>
+                          <strong>Address:</strong>{' '}
+                          {booking.address || 'Not available'}
                         </p>
 
                       </div>
 
-                      <div className="col-6">
+                      <hr className="my-4" />
 
-                        <p className="text-secondary small mb-1">
-                          Time
-                        </p>
+                      {/* Schedule */}
 
-                        <p className="fw-semibold">
-                          <i className="bi bi-clock text-primary me-2"></i>
-                          {booking.bookingTime}
-                        </p>
+                      <h4 className="h6 fw-bold mb-3">
+                        <i className="bi bi-calendar-event text-primary me-2"></i>
+                        Booking Schedule
+                      </h4>
 
-                      </div>
+                      <div className="row g-3">
 
-                    </div>
+                        <div className="col-6">
 
-                    {/* Additional Requirements */}
+                          <div className="bg-light rounded-4 p-3 h-100">
 
-                    {booking.requirements && (
+                            <p className="text-secondary small mb-2">
+                              Date
+                            </p>
 
-                      <div className="bg-light rounded-3 p-3 mb-3">
+                            <p className="fw-semibold mb-0">
+                              <i className="bi bi-calendar text-primary me-2"></i>
+                              {formatDate(booking.bookingDate)}
+                            </p>
 
-                        <h6 className="fw-bold">
-                          Additional Requirements
-                        </h6>
+                          </div>
 
-                        <p className="text-secondary mb-0">
-                          {booking.requirements}
-                        </p>
+                        </div>
 
-                      </div>
+                        <div className="col-6">
 
-                    )}
+                          <div className="bg-light rounded-4 p-3 h-100">
 
-                    <hr />
+                            <p className="text-secondary small mb-2">
+                              Time
+                            </p>
 
-                    {/* Price and Booking ID */}
+                            <p className="fw-semibold mb-0">
+                              <i className="bi bi-clock text-primary me-2"></i>
+                              {booking.bookingTime || 'Not available'}
+                            </p>
 
-                    <div className="d-flex justify-content-between align-items-center">
+                          </div>
 
-                      <div>
-
-                        <p className="text-secondary small mb-1">
-                          Service Price
-                        </p>
-
-                        <h4 className="fw-bold text-primary mb-0">
-                          ₹{booking.price}
-                        </h4>
+                        </div>
 
                       </div>
 
-                      <div className="text-end">
+                      {/* Requirements */}
 
-                        <p className="text-secondary small mb-1">
-                          Booking ID
-                        </p>
+                      {booking.requirements && (
 
-                        <span className="fw-semibold">
-                          #{booking.id}
-                        </span>
+                        <div className="bg-light rounded-4 p-3 mt-3">
+
+                          <h4 className="h6 fw-bold mb-2">
+                            <i className="bi bi-chat-left-text text-primary me-2"></i>
+                            Additional Requirements
+                          </h4>
+
+                          <p className="text-secondary mb-0">
+                            {booking.requirements}
+                          </p>
+
+                        </div>
+
+                      )}
+
+                      <hr className="my-4" />
+
+                      {/* Price */}
+
+                      <div className="d-flex justify-content-between align-items-center">
+
+                        <div>
+
+                          <p className="text-secondary small mb-1">
+                            Service Price
+                          </p>
+
+                          <h3 className="h4 fw-bold text-primary mb-0">
+                            ₹{booking.price ?? 'Not available'}
+                          </h3>
+
+                        </div>
+
+                        <div className="text-end">
+
+                          <p className="text-secondary small mb-1">
+                            Booking ID
+                          </p>
+
+                          <span className="fw-bold">
+                            #{booking.id}
+                          </span>
+
+                        </div>
 
                       </div>
 
-                    </div>
+                      {/* Status Message */}
 
-                    {/* Booking Status Messages */}
+                      <div className="mt-4" aria-live="polite">
 
-                    {currentStatus === 'pending' && (
+                        {currentStatus === 'pending' && (
 
-                      <div className="alert alert-warning mt-4 mb-0">
-                        <i className="bi bi-hourglass-split me-2"></i>
-                        Waiting for professional confirmation.
-                      </div>
+                          <div className="alert alert-warning rounded-4 mb-0">
 
-                    )}
+                            <i className="bi bi-hourglass-split me-2"></i>
 
-                    {currentStatus === 'confirmed' && (
+                            Waiting for professional confirmation.
 
-                      <div className="alert alert-success mt-4 mb-0">
-                        <i className="bi bi-check-circle me-2"></i>
-                        Your booking has been confirmed.
-                      </div>
-
-                    )}
-
-                    {currentStatus === 'completed' && (
-
-                      <div className="alert alert-primary mt-4 mb-0">
-                        <i className="bi bi-check-circle-fill me-2"></i>
-                        Service successfully completed.
-                      </div>
-
-                    )}
-
-                    {currentStatus === 'cancelled' && (
-
-                      <div className="alert alert-danger mt-4 mb-0">
-                        <i className="bi bi-x-circle me-2"></i>
-                        This booking has been cancelled.
-                      </div>
-
-                    )}
-
-                    {/* Cancel Booking */}
-
-                    {canCancel && (
-
-                      <button
-                        className="btn btn-outline-danger w-100 mt-3"
-                        onClick={() => handleCancel(booking.id)}
-                        disabled={updatingId === booking.id}
-                      >
-
-                        {updatingId === booking.id ? (
-
-                          <>
-                            <span className="spinner-border spinner-border-sm me-2"></span>
-                            Cancelling...
-                          </>
-
-                        ) : (
-
-                          <>
-                            <i className="bi bi-x-circle me-2"></i>
-                            Cancel Booking
-                          </>
+                          </div>
 
                         )}
 
-                      </button>
+                        {currentStatus === 'confirmed' && (
 
-                    )}
+                          <div className="alert alert-success rounded-4 mb-0">
 
-                  </div>
+                            <i className="bi bi-check-circle-fill me-2"></i>
+
+                            Your booking has been confirmed.
+
+                          </div>
+
+                        )}
+
+                        {currentStatus === 'completed' && (
+
+                          <div className="alert alert-primary rounded-4 mb-0">
+
+                            <i className="bi bi-check-circle-fill me-2"></i>
+
+                            Service successfully completed.
+
+                          </div>
+
+                        )}
+
+                        {currentStatus === 'cancelled' && (
+
+                          <div className="alert alert-danger rounded-4 mb-0">
+
+                            <i className="bi bi-x-circle-fill me-2"></i>
+
+                            This booking has been cancelled.
+
+                          </div>
+
+                        )}
+
+                      </div>
+
+                      {/* Cancel Booking */}
+
+                      {canCancel && (
+
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger w-100 rounded-pill py-3 mt-3 booking-action"
+                          onClick={() => handleCancel(booking.id)}
+                          disabled={updatingId === booking.id}
+                          aria-label={`Cancel booking ${booking.id} for ${booking.providerName || 'professional'}`}
+                        >
+
+                          {updatingId === booking.id ? (
+
+                            <>
+                              <span className="spinner-border spinner-border-sm me-2"></span>
+                              Cancelling booking...
+                            </>
+
+                          ) : (
+
+                            <>
+                              <i className="bi bi-x-circle me-2"></i>
+                              Cancel Booking
+                            </>
+
+                          )}
+
+                        </button>
+
+                      )}
+
+                    </div>
+
+                  </article>
 
                 </div>
 
+              )
+
+            })}
+
+          </section>
+
+        )}
+
+        {/* Bottom Information */}
+
+        {!loading && !error && bookings.length > 0 && (
+
+          <div className="alert alert-primary border-0 rounded-4 p-4 mt-4">
+
+            <div className="d-flex gap-3 align-items-start">
+
+              <i className="bi bi-info-circle-fill fs-3"></i>
+
+              <div>
+
+                <h2 className="h6 fw-bold">
+                  Booking Information
+                </h2>
+
+                <p className="small mb-0">
+                  You have {totalBookings} total booking(s),
+                  including {cancelledBookings} cancelled booking(s).
+                  You can cancel pending or confirmed bookings.
+                  Completed and cancelled bookings remain in your history.
+                </p>
+
               </div>
 
-            )
+            </div>
 
-          })}
+          </div>
 
-        </div>
+        )}
 
-      )}
+      </div>
 
-    </section>
-
+    </main>
   )
-
 }
 
 export default MyBookings
