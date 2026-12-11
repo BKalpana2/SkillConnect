@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 function Login() {
+
+  const navigate = useNavigate()
 
   const [user, setUser] = useState({
     email: '',
@@ -32,7 +34,6 @@ function Login() {
     setError('')
     setSuccess('')
 
-    // Validate empty fields
     if (!user.email.trim() || !user.password) {
       setError('Please enter your email and password.')
       return
@@ -42,17 +43,14 @@ function Login() {
 
       setLoading(true)
 
-      // GET API
       const response = await fetch('http://localhost:3000/users')
 
       if (!response.ok) {
         throw new Error('Unable to connect to the server. Please try again.')
       }
 
-      // Convert response into JSON
       const users = await response.json()
 
-      // Check email and password
       const loggedInUser = users.find((registeredUser) => {
 
         return (
@@ -62,15 +60,18 @@ function Login() {
 
       })
 
-      // Check login result
       if (loggedInUser) {
+
+        // Existing accounts without a role are treated as customers
+        const userRole = loggedInUser.role || 'customer'
 
         // Prepare login information
         const loginData = {
           id: loggedInUser.id,
           name: loggedInUser.name,
           email: loggedInUser.email,
-          phone: loggedInUser.phone
+          phone: loggedInUser.phone,
+          role: userRole
         }
 
         // Store login information
@@ -81,6 +82,9 @@ function Login() {
           JSON.stringify(loginData)
         )
 
+        // Notify Navbar about login changes
+        window.dispatchEvent(new Event('loginStatusChanged'))
+
         setSuccess(`Welcome back, ${loggedInUser.name}!`)
 
         console.log('Logged In User:', loginData)
@@ -90,6 +94,21 @@ function Login() {
           email: '',
           password: ''
         })
+
+        // Navigate according to role
+        setTimeout(() => {
+
+          if (userRole === 'customer') {
+            navigate('/dashboard')
+          } else if (userRole === 'provider') {
+            navigate('/provider-dashboard')
+          } else if (userRole === 'admin') {
+            navigate('/admin-dashboard')
+          } else {
+            navigate('/')
+          }
+
+        }, 800)
 
       } else {
 
@@ -137,16 +156,12 @@ function Login() {
 
               </div>
 
-              {/* Error Message */}
-
               {error && (
                 <div className="alert alert-danger">
                   <i className="bi bi-exclamation-circle me-2"></i>
                   {error}
                 </div>
               )}
-
-              {/* Success Message */}
 
               {success && (
                 <div className="alert alert-success">
@@ -156,8 +171,6 @@ function Login() {
               )}
 
               <form onSubmit={handleSubmit}>
-
-                {/* Email */}
 
                 <div className="mb-3">
 
@@ -176,8 +189,6 @@ function Login() {
 
                 </div>
 
-                {/* Password */}
-
                 <div className="mb-4">
 
                   <label className="form-label fw-semibold">
@@ -194,8 +205,6 @@ function Login() {
                   />
 
                 </div>
-
-                {/* Login Button */}
 
                 <button
                   type="submit"

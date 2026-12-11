@@ -27,7 +27,7 @@ function Navbar() {
 
   useEffect(() => {
 
-    const handleStorageChange = () => {
+    const updateLoginStatus = () => {
 
       setIsLoggedIn(localStorage.getItem('isLoggedIn') === 'true')
 
@@ -37,25 +37,18 @@ function Navbar() {
 
     }
 
-    const handleLoginChange = () => {
-
-      setIsLoggedIn(localStorage.getItem('isLoggedIn') === 'true')
-
-      setLoggedInUser(
-        JSON.parse(localStorage.getItem('loggedInUser') || 'null')
-      )
-
-    }
-
-    window.addEventListener('storage', handleStorageChange)
-    window.addEventListener('loginStatusChanged', handleLoginChange)
+    window.addEventListener('storage', updateLoginStatus)
+    window.addEventListener('loginStatusChanged', updateLoginStatus)
 
     return () => {
-      window.removeEventListener('storage', handleStorageChange)
-      window.removeEventListener('loginStatusChanged', handleLoginChange)
+      window.removeEventListener('storage', updateLoginStatus)
+      window.removeEventListener('loginStatusChanged', updateLoginStatus)
     }
 
   }, [])
+
+  const navLinkClass = ({ isActive }) =>
+    `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
 
   return (
 
@@ -85,87 +78,47 @@ function Navbar() {
           <ul className="navbar-nav mx-auto gap-lg-3">
 
             <li className="nav-item">
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                }
-                to="/"
-                end
-              >
+              <NavLink className={navLinkClass} to="/" end>
                 Home
               </NavLink>
             </li>
 
-            {isLoggedIn && (
-              <>
-                <li className="nav-item">
-                  <NavLink
-                    className={({ isActive }) =>
-                      `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                    }
-                    to="/dashboard"
-                  >
-                    <i className="bi bi-grid me-1"></i>
-                    Customer Dashboard
-                  </NavLink>
-                </li>
+            {isLoggedIn && loggedInUser?.role === 'customer' && (
 
-                <li className="nav-item">
-                  <NavLink
-                    className={({ isActive }) =>
-                      `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                    }
-                    to="/provider-dashboard"
-                  >
-                    <i className="bi bi-person-workspace me-1"></i>
-                    Provider Dashboard
-                  </NavLink>
-                </li>
-              </>
+              <li className="nav-item">
+                <NavLink className={navLinkClass} to="/dashboard">
+                  <i className="bi bi-grid me-1"></i>
+                  Dashboard
+                </NavLink>
+              </li>
+
             )}
 
             <li className="nav-item">
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                }
-                to="/services"
-              >
+              <NavLink className={navLinkClass} to="/services">
                 Services
               </NavLink>
             </li>
 
-            {isLoggedIn && (
+            {isLoggedIn && loggedInUser?.role === 'customer' && (
+
               <li className="nav-item">
-                <NavLink
-                  className={({ isActive }) =>
-                    `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                  }
-                  to="/bookings"
-                >
+                <NavLink className={navLinkClass} to="/bookings">
+                  <i className="bi bi-calendar-check me-1"></i>
                   My Bookings
                 </NavLink>
               </li>
+
             )}
 
             <li className="nav-item">
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                }
-                to="/about"
-              >
+              <NavLink className={navLinkClass} to="/about">
                 About
               </NavLink>
             </li>
 
             <li className="nav-item">
-              <NavLink
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'active fw-bold text-primary' : ''}`
-                }
-                to="/contact"
-              >
+              <NavLink className={navLinkClass} to="/contact">
                 Contact
               </NavLink>
             </li>
@@ -177,14 +130,6 @@ function Navbar() {
             {isLoggedIn ? (
 
               <>
-
-                <Link
-                  to="/add-professional"
-                  className="btn btn-outline-primary"
-                >
-                  <i className="bi bi-person-plus-fill me-2"></i>
-                  Join as Professional
-                </Link>
 
                 <span className="fw-semibold text-dark">
                   <i className="bi bi-person-circle text-primary me-2"></i>

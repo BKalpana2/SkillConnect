@@ -7,6 +7,10 @@ function EditProfessional() {
   const { id } = useParams()
   const navigate = useNavigate()
 
+  const loggedInUser = JSON.parse(
+    localStorage.getItem('loggedInUser') || 'null'
+  )
+
   const [provider, setProvider] = useState({
     name: '',
     category: '',
@@ -28,6 +32,10 @@ function EditProfessional() {
 
       try {
 
+        if (!loggedInUser?.id) {
+          throw new Error('Please login to edit this professional.')
+        }
+
         const response = await fetch(`${API_URL}/providers/${id}`)
 
         if (!response.ok) {
@@ -35,6 +43,11 @@ function EditProfessional() {
         }
 
         const data = await response.json()
+
+        // Verify professional ownership
+        if (String(data.userId) !== String(loggedInUser.id)) {
+          throw new Error('You are not authorized to edit this professional.')
+        }
 
         setProvider(data)
 
@@ -71,6 +84,12 @@ function EditProfessional() {
     e.preventDefault()
 
     setMessage('')
+
+    if (String(provider.userId) !== String(loggedInUser?.id)) {
+      setMessage('You are not authorized to update this professional.')
+      setMessageType('danger')
+      return
+    }
 
     if (provider.name.trim().length < 3) {
       setMessage('Name must contain at least 3 characters')
@@ -139,10 +158,12 @@ function EditProfessional() {
             experience: Number(provider.experience),
             rating: Number(provider.rating),
             reviews: Number(provider.reviews),
-            price: Number(provider.price)
+            price: Number(provider.price),
 
-            // Existing userId, userName and userEmail are preserved
-            // because they are included in ...provider.
+            // Preserve ownership information
+            userId: loggedInUser.id,
+            userName: loggedInUser.name,
+            userEmail: loggedInUser.email
 
           })
         }
@@ -178,6 +199,28 @@ function EditProfessional() {
       <div className="container text-center py-5">
         <div className="spinner-border text-primary"></div>
         <p className="mt-3">Loading professional details...</p>
+      </div>
+    )
+
+  }
+
+  if (messageType === 'danger' && !provider.name) {
+
+    return (
+      <div className="container py-5">
+        <div className="alert alert-danger rounded-4 p-4">
+          <i className="bi bi-exclamation-triangle-fill me-2"></i>
+          {message}
+
+          <div className="mt-3">
+            <button
+              className="btn btn-outline-danger"
+              onClick={() => navigate('/dashboard')}
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
       </div>
     )
 

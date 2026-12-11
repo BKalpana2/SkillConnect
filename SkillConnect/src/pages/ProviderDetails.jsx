@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import API_URL from '../services/api'
@@ -8,10 +7,20 @@ function ProviderDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
 
+  const loggedInUser = JSON.parse(
+    localStorage.getItem('loggedInUser') || 'null'
+  )
+
   const [provider, setProvider] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+
+  // Check whether the logged-in user owns this professional
+  const isOwner =
+    provider &&
+    loggedInUser?.id &&
+    String(provider.userId) === String(loggedInUser.id)
 
   // Fetch professional details
   useEffect(() => {
@@ -50,6 +59,15 @@ function ProviderDetails() {
 
   // Delete professional
   async function handleDelete() {
+
+    // Verify ownership before deletion
+    if (!loggedInUser?.id ||
+        String(provider.userId) !== String(loggedInUser.id)) {
+
+      alert('You are not authorized to delete this professional.')
+      return
+
+    }
 
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this professional?'
@@ -355,22 +373,30 @@ function ProviderDetails() {
                     Book Now
                   </button>
 
-                  <button
-                    className="btn btn-outline-primary btn-lg"
-                    onClick={() => navigate(`/edit-professional/${provider.id}`)}
-                  >
-                    <i className="bi bi-pencil-square me-2"></i>
-                    Edit
-                  </button>
+                  {/* Show Edit and Delete only to the owner */}
 
-                  <button
-                    className="btn btn-outline-danger btn-lg"
-                    onClick={handleDelete}
-                    disabled={deleting}
-                  >
-                    <i className="bi bi-trash me-2"></i>
-                    {deleting ? 'Deleting...' : 'Delete'}
-                  </button>
+                  {isOwner && (
+
+                    <>
+                      <button
+                        className="btn btn-outline-primary btn-lg"
+                        onClick={() => navigate(`/edit-professional/${provider.id}`)}
+                      >
+                        <i className="bi bi-pencil-square me-2"></i>
+                        Edit
+                      </button>
+
+                      <button
+                        className="btn btn-outline-danger btn-lg"
+                        onClick={handleDelete}
+                        disabled={deleting}
+                      >
+                        <i className="bi bi-trash me-2"></i>
+                        {deleting ? 'Deleting...' : 'Delete'}
+                      </button>
+                    </>
+
+                  )}
 
                 </div>
 

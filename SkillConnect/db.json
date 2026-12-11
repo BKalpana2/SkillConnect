@@ -47,7 +47,7 @@
       "location": "Hyderabad",
       "rating": 4.5,
       "reviews": 10,
-      "price": 500,
+      "price": 600,
       "userId": 1,
       "userName": "robert",
       "userEmail": "robert@gmail.com",
@@ -65,6 +65,19 @@
       "userName": "robert",
       "userEmail": "robert@gmail.com",
       "id": "fWsRYQx"
+    },
+    {
+      "name": "kalyan",
+      "category": "Painting",
+      "experience": 4,
+      "location": "manikonda",
+      "rating": 5,
+      "reviews": 100,
+      "price": 400,
+      "userId": 4,
+      "userName": "kalyan",
+      "userEmail": "kalyan@gmail.com",
+      "id": "w7irupy"
     }
   ],
   "bookings": [
@@ -118,6 +131,24 @@
       "status": "Completed",
       "createdAt": "2026-12-10T13:11:12.908Z",
       "id": 3
+    },
+    {
+      "customerName": "Varalakshmi",
+      "mobile": "9876543210",
+      "address": "Kukatpally Hyderabad",
+      "bookingDate": "2027-01-01",
+      "bookingTime": "10:00",
+      "requirements": "quality quality quality quality quality quality quality quality quality quality quality",
+      "userId": 1,
+      "userName": "robert",
+      "userEmail": "robert@gmail.com",
+      "providerId": "1",
+      "providerName": "Ramesh Kumar",
+      "category": "Electrician",
+      "price": 500,
+      "status": "Pending",
+      "createdAt": "2026-12-11T10:32:11.972Z",
+      "id": 4
     }
   ],
   "users": [
@@ -134,6 +165,20 @@
       "phone": "9876543210",
       "password": "Demon@123",
       "id": 2
+    },
+    {
+      "name": "kalyan",
+      "email": "kalyan@123gmail.com",
+      "phone": "9871234560",
+      "password": "Kkalyan123",
+      "id": 3
+    },
+    {
+      "name": "kalyan",
+      "email": "kalyan@gmail.com",
+      "phone": "9871234560",
+      "password": "Kalyan@123",
+      "id": 4
     }
   ],
   "messages": [

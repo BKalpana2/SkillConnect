@@ -15,7 +15,6 @@ function Register() {
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Handle input changes
   const handleChange = (event) => {
 
     const { name, value } = event.target
@@ -27,7 +26,6 @@ function Register() {
 
   }
 
-  // Handle registration form
   const handleSubmit = async (event) => {
 
     event.preventDefault()
@@ -35,7 +33,6 @@ function Register() {
     setError('')
     setSuccess('')
 
-    // Validate empty fields
     if (
       !user.name.trim() ||
       !user.email.trim() ||
@@ -47,19 +44,16 @@ function Register() {
       return
     }
 
-    // Validate password length
     if (user.password.length < 6) {
       setError('Password must contain at least 6 characters.')
       return
     }
 
-    // Validate password matching
     if (user.password !== user.confirmPassword) {
       setError('Passwords do not match.')
       return
     }
 
-    // Validate phone number
     if (!/^[0-9]{10}$/.test(user.phone)) {
       setError('Please enter a valid 10-digit phone number.')
       return
@@ -69,15 +63,15 @@ function Register() {
 
       setLoading(true)
 
-      // Prepare user data
+      // New users are registered as Customers by default
       const newUser = {
         name: user.name.trim(),
         email: user.email.trim().toLowerCase(),
         phone: user.phone.trim(),
-        password: user.password
+        password: user.password,
+        role: 'customer'
       }
 
-      // POST API
       const response = await fetch('http://localhost:3000/users', {
         method: 'POST',
         headers: {
@@ -94,9 +88,8 @@ function Register() {
 
       console.log('Registered User:', data)
 
-      setSuccess('Account created successfully!')
+      setSuccess('Customer account created successfully!')
 
-      // Clear form
       setUser({
         name: '',
         email: '',
@@ -140,12 +133,10 @@ function Register() {
                 </h2>
 
                 <p className="text-secondary">
-                  Join SkillConnect and get started.
+                  Join SkillConnect as a Customer.
                 </p>
 
               </div>
-
-              {/* Error Message */}
 
               {error && (
                 <div className="alert alert-danger">
@@ -153,8 +144,6 @@ function Register() {
                   {error}
                 </div>
               )}
-
-              {/* Success Message */}
 
               {success && (
                 <div className="alert alert-success">
@@ -164,8 +153,6 @@ function Register() {
               )}
 
               <form onSubmit={handleSubmit}>
-
-                {/* Full Name */}
 
                 <div className="mb-3">
 
@@ -184,8 +171,6 @@ function Register() {
 
                 </div>
 
-                {/* Email */}
-
                 <div className="mb-3">
 
                   <label className="form-label fw-semibold">
@@ -202,8 +187,6 @@ function Register() {
                   />
 
                 </div>
-
-                {/* Phone */}
 
                 <div className="mb-3">
 
@@ -222,8 +205,6 @@ function Register() {
 
                 </div>
 
-                {/* Password */}
-
                 <div className="mb-3">
 
                   <label className="form-label fw-semibold">
@@ -240,8 +221,6 @@ function Register() {
                   />
 
                 </div>
-
-                {/* Confirm Password */}
 
                 <div className="mb-4">
 
@@ -260,8 +239,6 @@ function Register() {
 
                 </div>
 
-                {/* Register Button */}
-
                 <button
                   type="submit"
                   className="btn btn-primary btn-lg w-100 rounded-3"
@@ -276,7 +253,7 @@ function Register() {
                   ) : (
                     <>
                       <i className="bi bi-person-plus me-2"></i>
-                      Create Account
+                      Create Customer Account
                     </>
                   )}
 
