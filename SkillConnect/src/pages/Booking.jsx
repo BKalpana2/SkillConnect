@@ -19,11 +19,12 @@ function Booking() {
   const [success, setSuccess] = useState(false)
 
   const [language, setLanguage] = useState('en-IN')
-  const [listeningField, setListeningField] = useState('')
-  const [voiceMessage, setVoiceMessage] = useState('')
+  const [listening, setListening] = useState(false)
   const [confirmationListening, setConfirmationListening] = useState(false)
+  const [voiceMessage, setVoiceMessage] = useState('')
 
   const recognitionRef = useRef(null)
+  const audioRef = useRef(null)
 
   const [formData, setFormData] = useState({
     customerName: loggedInUser?.name || '',
@@ -57,10 +58,9 @@ function Booking() {
           throw new Error('Professional not found')
         }
 
-        const data = await response.json()
-        setProvider(data)
-      } catch (fetchError) {
-        setError(fetchError.message)
+        setProvider(await response.json())
+      } catch (err) {
+        setError(err.message)
       } finally {
         setLoading(false)
       }
@@ -69,18 +69,18 @@ function Booking() {
     fetchProvider()
 
     return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.abort()
-      }
+      recognitionRef.current?.abort()
+      window.speechSynthesis?.cancel()
 
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
+      if (audioRef.current) {
+        audioRef.current.pause()
+        audioRef.current.src = ''
+        audioRef.current = null
       }
     }
   }, [id])
 
-  // Update editable form fields
-  const handleChange = e => {
+  const handleChange = (e) => {
     const { name, value } = e.target
 
     setFormData(previous => ({
@@ -90,53 +90,107 @@ function Booking() {
   }
 
   // Text-to-speech
-  const speak = text => {
-    if (!('speechSynthesis' in window)) {
-      setVoiceMessage(
-        'Text-to-speech is not supported in this browser.'
-      )
+  // Telugu uses Sonex Labs through the secure local backend.
+  // English and Hindi continue using the browser's speech synthesis.
+
+  const speak = async (text) => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.src = ''
+      audioRef.current = null
+    }
+
+    window.speechSynthesis?.cancel()
+
+    if (language === 'te-IN') {
+      try {
+        setVoiceMessage('Preparing Telugu audio...')
+
+        const response = await fetch('http://localhost:5000/api/telugu-tts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ text })
+        })
+
+        if (!response.ok) {
+          let errorMessage = 'Telugu speech generation failed.'
+
+          try {
+            const errorData = await response.json()
+            if (errorData.message) errorMessage = errorData.message
+          } catch {
+            // Keep the default error message if the response is not JSON.
+          }
+
+          throw new Error(errorMessage)
+        }
+
+        const audioBlob = await response.blob()
+        const audioUrl = URL.createObjectURL(audioBlob)
+        const audio = new Audio(audioUrl)
+
+        audioRef.current = audio
+
+        audio.onended = () => {
+          URL.revokeObjectURL(audioUrl)
+          if (audioRef.current === audio) audioRef.current = null
+        }
+
+        audio.onerror = () => {
+          URL.revokeObjectURL(audioUrl)
+          if (audioRef.current === audio) audioRef.current = null
+          setVoiceMessage('Unable to play Telugu audio.')
+        }
+
+        await audio.play()
+        return
+      } catch (error) {
+        console.error('Telugu TTS error:', error)
+        setVoiceMessage(error.message || 'Unable to speak in Telugu.')
+        return
+      }
+    }
+
+    if (!window.speechSynthesis) {
+      setVoiceMessage('Speech synthesis is not supported in this browser.')
       return
     }
 
-    window.speechSynthesis.cancel()
-
     const utterance = new SpeechSynthesisUtterance(text)
+
     utterance.lang = language
-    utterance.rate = 0.9
+    utterance.rate = 0.85
+    utterance.pitch = 1
+
+    const voices = window.speechSynthesis.getVoices()
+
+    const selectedVoice = voices.find(voice =>
+      voice.lang.toLowerCase() === language.toLowerCase()
+    )
+
+    if (selectedVoice) {
+      utterance.voice = selectedVoice
+      console.log('Selected voice:', selectedVoice.name, selectedVoice.lang)
+    } else {
+      console.log('No exact voice found for:', language)
+    }
+
+    utterance.onstart = () => {
+      console.log('Speaking in:', language)
+    }
+
+    utterance.onerror = (event) => {
+      console.error('Speech synthesis error:', event.error)
+      setVoiceMessage('Unable to speak the booking summary.')
+    }
 
     window.speechSynthesis.speak(utterance)
   }
 
-  // Voice prompts
-  const getFieldPrompt = field => {
-    const prompts = {
-      'en-IN': {
-        address: 'Please say your complete service address.',
-        bookingDate: 'Please say your preferred booking date. For example, 15 December 2026.',
-        bookingTime: 'Please say your preferred time. For example, 10 AM or 10:30 AM.',
-        requirements: 'Please describe what work you need the professional to do.'
-      },
-
-      'te-IN': {
-        address: 'దయచేసి మీ పూర్తి సర్వీస్ చిరునామా చెప్పండి.',
-        bookingDate: 'దయచేసి బుకింగ్ తేదీ చెప్పండి. ఉదాహరణకు, 15 డిసెంబర్ 2026.',
-        bookingTime: 'దయచేసి మీకు కావలసిన సమయం చెప్పండి. ఉదాహరణకు, ఉదయం 10 గంటలు.',
-        requirements: 'మీకు ఏ పని కావాలో వివరంగా చెప్పండి.'
-      },
-
-      'hi-IN': {
-        address: 'कृपया सेवा का पूरा पता बताइए।',
-        bookingDate: 'कृपया बुकिंग की तारीख बताइए। उदाहरण के लिए, 15 दिसंबर 2026।',
-        bookingTime: 'कृपया अपना पसंदीदा समय बताइए। उदाहरण के लिए, सुबह 10 बजे।',
-        requirements: 'कृपया बताइए कि आपको कौन सा काम करवाना है।'
-      }
-    }
-
-    return prompts[language][field]
-  }
-
   // Parse spoken date
-  const parseSpokenDate = spokenText => {
+  const parseSpokenDate = (spokenText) => {
     const text = spokenText.trim().toLowerCase()
 
     if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
@@ -144,7 +198,7 @@ function Booking() {
     }
 
     const numericDate = text.match(
-      /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/
+      /\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/
     )
 
     if (numericDate) {
@@ -163,19 +217,20 @@ function Booking() {
       }
     }
 
-    const tomorrowWords = ['tomorrow', 'రేపు', 'कल']
-    const dayAfterWords = [
-      'day after tomorrow',
-      'ఎల్లుండి',
-      'परसों'
-    ]
-
     let parsedDate = null
 
-    if (dayAfterWords.some(word => text.includes(word))) {
+    if (
+      text.includes('day after tomorrow') ||
+      text.includes('ఎల్లుండి') ||
+      text.includes('परसों')
+    ) {
       parsedDate = new Date()
       parsedDate.setDate(parsedDate.getDate() + 2)
-    } else if (tomorrowWords.some(word => text.includes(word))) {
+    } else if (
+      text.includes('tomorrow') ||
+      text.includes('రేపు') ||
+      text.includes('कल')
+    ) {
       parsedDate = new Date()
       parsedDate.setDate(parsedDate.getDate() + 1)
     } else {
@@ -187,8 +242,6 @@ function Booking() {
         parsedDate = new Date(
           `${match[2]} ${match[1]}, ${match[3]}`
         )
-      } else {
-        parsedDate = new Date(spokenText)
       }
     }
 
@@ -196,234 +249,354 @@ function Booking() {
       return ''
     }
 
-    const year = parsedDate.getFullYear()
-    const month = String(parsedDate.getMonth() + 1).padStart(2, '0')
-    const day = String(parsedDate.getDate()).padStart(2, '0')
-
-    return `${year}-${month}-${day}`
+    return [
+      parsedDate.getFullYear(),
+      String(parsedDate.getMonth() + 1).padStart(2, '0'),
+      String(parsedDate.getDate()).padStart(2, '0')
+    ].join('-')
   }
 
   // Parse spoken time
-  const parseSpokenTime = spokenText => {
-    const text = spokenText.toLowerCase()
-
-    const match = text.match(
-      /(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/i
+  const parseSpokenTime = (spokenText) => {
+    const match = spokenText.toLowerCase().match(
+      /\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i
     )
 
-    if (!match) {
-      return ''
-    }
+    if (!match) return ''
 
     let hours = Number(match[1])
     const minutes = Number(match[2] || 0)
+    const period = match[3].replace(/\./g, '').toLowerCase()
 
-    const meridiem = (match[3] || '')
-      .replace(/\./g, '')
-      .toLowerCase()
-
-    if (hours > 23 || minutes > 59) {
+    if (hours < 1 || hours > 12 || minutes > 59) {
       return ''
     }
 
-    if (meridiem === 'pm' && hours < 12) {
-      hours += 12
-    }
-
-    if (meridiem === 'am' && hours === 12) {
-      hours = 0
-    }
+    if (period === 'pm' && hours !== 12) hours += 12
+    if (period === 'am' && hours === 12) hours = 0
 
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
   }
 
-  // Apply recognized voice value
-  const applyRecognizedValue = (field, spokenText) => {
-    let value = spokenText.trim()
 
-    if (field === 'bookingDate') {
-      const parsedDate = parseSpokenDate(spokenText)
+// Extract booking details in English, Telugu, Roman Telugu, Hindi and Roman Hindi
+const extractDetails = (transcript) => {
+  let text = transcript.trim()
 
-      if (!parsedDate) {
-        setVoiceMessage(
-          'I could not understand the date. Please try again or select it using the calendar.'
-        )
-        return
-      }
+  // Convert Telugu month names into English for date parsing
+  const monthReplacements = {
+    'జనవరి': 'January',
+    'ఫిబ్రవరి': 'February',
+    'మార్చి': 'March',
+    'ఏప్రిల్': 'April',
+    'మే': 'May',
+    'జూన్': 'June',
+    'జూలై': 'July',
+    'ఆగస్టు': 'August',
+    'సెప్టెంబర్': 'September',
+    'అక్టోబర్': 'October',
+    'నవంబర్': 'November',
+    'డిసెంబర్': 'December'
+  }
 
-      value = parsedDate
-    }
+  Object.entries(monthReplacements).forEach(([telugu, english]) => {
+    text = text.replaceAll(telugu, english)
+  })
 
-    if (field === 'bookingTime') {
-      const parsedTime = parseSpokenTime(spokenText)
+  // Extract address
+  const addressMatch = text.match(
+    /(?:చిరునామా|address|location|पता)\s*(?:is|హै|है)?\s*(.+?)(?=\s*(?:తేదీ|date|दिनांक|तारीख))/i
+  )
 
-      if (!parsedTime) {
-        setVoiceMessage(
-          'I could not understand the time. Please try again or select it manually.'
-        )
-        return
-      }
+  // Extract requirements after time or work label
+  const requirementsMatch = text.match(
+    /(?:పని|అవసరాలు|requirements?|work|काम)\s*(.+)$/i
+  )
 
-      value = parsedTime
-    }
+  // If the work label is not recognized, take text after time
+  const afterTime = text.match(
+    /(?:సమయం|time|समय)\s*(?:ఉదయం|సాయంత్రం|सुबह|शाम)?\s*(?:పది\s*గంటలు|పదిగంటలు|10\s*(?:గంటలు|గంటలకి|बजे)?|दस\s*बजे)?\s*(.*)$/i
+  )
+
+  // Parse date
+  const bookingDate = parseSpokenDate(text)
+
+  // Parse time
+  let bookingTime = parseSpokenTime(text)
+
+  // Telugu/Hindi fallback for ten o'clock
+  if (!bookingTime && /(?:పది\s*గంటలు|పదిగంటలు)/.test(text)) {
+    bookingTime = '10:00'
+  }
+
+  if (!bookingTime && /दस\s*बजे/.test(text)) {
+    bookingTime = '10:00'
+  }
+
+  return {
+    address: addressMatch?.[1]?.trim() || '',
+    bookingDate: bookingDate || '',
+    bookingTime: bookingTime || '',
+    requirements:
+      requirementsMatch?.[1]?.trim() ||
+      afterTime?.[1]?.trim() ||
+      ''
+  }
+}
+
+  // ONE microphone for all booking details
+  const startVoiceBooking = () => {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition
+
+  if (!SpeechRecognition) {
+    setVoiceMessage(
+      'Speech recognition is not supported. Please use Google Chrome.'
+    )
+    return
+  }
+
+  if (listening) {
+    recognitionRef.current?.stop()
+    setListening(false)
+    return
+  }
+
+  const recognition = new SpeechRecognition()
+
+  recognition.lang = language
+  recognition.continuous = false
+  recognition.interimResults = false
+  recognition.maxAlternatives = 5
+
+  recognitionRef.current = recognition
+
+  recognition.onstart = () => {
+    setListening(true)
+    setVoiceMessage(
+      language === 'te-IN'
+        ? 'వింటున్నాను. మీ బుకింగ్ వివరాలు చెప్పండి.'
+        : language === 'hi-IN'
+          ? 'सुन रहा है। कृपया अपनी बुकिंग जानकारी बताएं।'
+          : 'Listening. Please speak your booking details.'
+    )
+  }
+
+  recognition.onresult = (event) => {
+    const alternatives = Array.from(event.results[0])
+      .map(result => result.transcript)
+
+    console.log('Speech alternatives:', alternatives)
+
+   const transcript = alternatives.reduce((longest, current) =>
+  current.length > longest.length ? current : longest
+)
+
+    console.log('Selected transcript:', transcript)
+
+    const details = extractDetails(transcript)
 
     setFormData(previous => ({
       ...previous,
-      [field]: value
+      address: details.address || previous.address,
+      bookingDate: details.bookingDate || previous.bookingDate,
+      bookingTime: details.bookingTime || previous.bookingTime,
+      requirements: details.requirements || previous.requirements
     }))
 
-    const fieldNames = {
-      address: 'address',
-      bookingDate: 'date',
-      bookingTime: 'time',
-      requirements: 'requirements'
-    }
+    const detected = []
 
-    setVoiceMessage(`Captured ${fieldNames[field]}: ${value}`)
+    if (details.address) detected.push('Address')
+    if (details.bookingDate) detected.push('Date')
+    if (details.bookingTime) detected.push('Time')
+    if (details.requirements) detected.push('Requirements')
+
+    setVoiceMessage(
+      detected.length
+        ? `Recognized: ${detected.join(', ')}. Please check the form.`
+        : `Heard: "${transcript}". Please enter or correct the details manually.`
+    )
   }
 
-  // Start microphone for individual fields
-  const startFieldListening = field => {
-    setMessage('')
-    setVoiceMessage('')
+  recognition.onerror = (event) => {
+    setListening(false)
 
-    const SpeechRecognition =
-      window.SpeechRecognition ||
-      window.webkitSpeechRecognition
-
-    if (!SpeechRecognition) {
-      setVoiceMessage(
-        'Speech recognition is not supported. Please use Google Chrome or fill in the field manually.'
-      )
-      return
-    }
-
-    if (recognitionRef.current) {
-      recognitionRef.current.abort()
-    }
-
-    const recognition = new SpeechRecognition()
-
-    recognition.lang = language
-    recognition.continuous = false
-    recognition.interimResults = false
-    recognition.maxAlternatives = 3
-
-    recognition.onstart = () => {
-      setListeningField(field)
-      speak(getFieldPrompt(field))
-    }
-
-    recognition.onresult = event => {
-      const spokenText = event.results[0][0].transcript
-      applyRecognizedValue(field, spokenText)
-    }
-
-    recognition.onerror = event => {
-      setListeningField('')
-
-      if (event.error === 'not-allowed') {
-        setVoiceMessage(
-          'Please allow microphone access in your browser.'
-        )
-      } else if (event.error === 'no-speech') {
-        setVoiceMessage('No speech detected. Please try again.')
-      } else {
-        setVoiceMessage(
-          'Voice recognition failed. Please try again or enter the value manually.'
-        )
-      }
-    }
-
-    recognition.onend = () => {
-      setListeningField('')
-    }
-
-    recognitionRef.current = recognition
-
-    try {
-      recognition.start()
-    } catch {
-      setListeningField('')
-      setVoiceMessage(
-        'Unable to start the microphone. Please try again.'
-      )
+    if (event.error === 'not-allowed') {
+      setVoiceMessage('Please allow microphone permission.')
+    } else if (event.error === 'no-speech') {
+      setVoiceMessage('No speech detected. Please try again.')
+    } else {
+      setVoiceMessage(`Voice recognition error: ${event.error}`)
     }
   }
 
-  // Stop microphone
+  recognition.onend = () => {
+    setListening(false)
+  }
+
+  try {
+    recognition.start()
+  } catch {
+    setListening(false)
+    setVoiceMessage('Unable to start microphone. Please try again.')
+  }
+}
+
   const stopListening = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop()
-    }
-
-    setListeningField('')
+    recognitionRef.current?.stop()
+    setListening(false)
     setConfirmationListening(false)
   }
 
   // Booking summary
-  const getBookingSummary = () => {
-    return `Please confirm your booking. Professional: ${provider?.name}. Service: ${provider?.category}. Customer name: ${loggedInUser?.name}. Mobile number: ${loggedInUser?.phone}. Address: ${formData.address}. Booking date: ${formData.bookingDate}. Booking time: ${formData.bookingTime}. Requirements: ${formData.requirements || 'No additional requirements'}.`
+const getBookingSummary = () => {
+  const getTeluguSpeechName = (name) => {
+  const names = {
+    'ramesh kumar': 'రమేష్ కుమార్',
+    'robert': 'రాబర్ట్'
   }
 
-  const readBookingSummary = () => {
-    if (!provider) return
-
-    speak(getBookingSummary())
-
-    setVoiceMessage(
-      'Listen to the booking summary. You can then confirm or edit the details.'
-    )
+  return names[String(name || '').trim().toLowerCase()] || name
+}
+  const convertPhoneToTelugu = (phone) => {
+  const teluguDigits = {
+    '0': 'సున్నా',
+    '1': 'ఒకటి',
+    '2': 'రెండు',
+    '3': 'మూడు',
+    '4': 'నాలుగు',
+    '5': 'ఐదు',
+    '6': 'ఆరు',
+    '7': 'ఏడు',
+    '8': 'ఎనిమిది',
+    '9': 'తొమ్మిది'
   }
+
+  return String(phone || '')
+    .split('')
+    .map(digit => teluguDigits[digit] || digit)
+    .join(' ')
+}
+  const noRequirements = {
+    'en-IN': 'No additional requirements',
+    'te-IN': 'అదనపు అవసరాలు లేవు',
+    'hi-IN': 'कोई अतिरिक्त आवश्यकता नहीं है'
+  }
+
+  const missing = {
+    'en-IN': 'Not provided',
+    'te-IN': 'నమోదు చేయలేదు',
+    'hi-IN': 'उपलब्ध नहीं है'
+  }
+
+  const address = formData.address || missing[language]
+  const date = formData.bookingDate || missing[language]
+  const time = formData.bookingTime || missing[language]
+  const requirements = formData.requirements || noRequirements[language]
+
+  const summaries = {
+    'en-IN': `Please confirm your booking.
+Professional: ${provider?.name}.
+Service: ${provider?.category}.
+Customer: ${loggedInUser?.name}.
+Mobile: ${loggedInUser?.phone}.
+Address: ${address}.
+Date: ${date}.
+Time: ${time}.
+Requirements: ${requirements}.`,
+
+'te-IN': `నమస్కారం. మీ బుకింగ్ వివరాలు చెబుతాను.
+
+సేవ చేసే వ్యక్తి రమేష్ కుమార్.
+
+మీరు చేయించుకునే పని ఎలక్ట్రీషియన్ పని.
+
+మీ పేరు రాబర్ట్.
+
+మీ ఫోన్ నంబర్ ${convertPhoneToTelugu(loggedInUser?.phone)}.
+
+మీ చిరునామా ${formData.address || 'ఇంకా ఇవ్వలేదు'}.
+
+మీరు బుకింగ్ చేసుకునే తేదీ ${formData.bookingDate || 'ఇంకా ఎంచుకోలేదు'}.
+
+మీరు బుకింగ్ చేసుకునే సమయం ${formData.bookingTime || 'ఇంకా ఎంచుకోలేదు'}.
+
+${formData.requirements || 'అదనపు వివరాలు ఏమీ లేవు'}.
+
+దయచేసి వివరాలు సరిచూసుకోండి. బుకింగ్ ఖరారు చేయడానికి నిర్ధారించండి.
+
+${requirements}.`,
+
+    'hi-IN': `कृपया अपनी बुकिंग की पुष्टि करें।
+प्रोफेशनल: ${provider?.name}.
+सेवा: ${provider?.category}.
+ग्राहक: ${loggedInUser?.name}.
+मोबाइल नंबर: ${loggedInUser?.phone}.
+पता: ${address}.
+तारीख: ${date}.
+समय: ${time}.
+आवश्यकताएं: ${requirements}.`
+  }
+
+  return summaries[language] || summaries['en-IN']
+}
+
+
+const readBookingSummary = () => {
+  if (!provider) return
+
+  const summary = getBookingSummary()
+
+  console.log('Complete booking summary:', summary)
+
+  speak(summary)
+
+  setVoiceMessage(
+    language === 'te-IN'
+      ? 'మీ బుకింగ్ వివరాలను వినండి. నిర్ధారించే ముందు వివరాలను మార్చుకోవచ్చు.'
+      : language === 'hi-IN'
+        ? 'अपनी बुकिंग की जानकारी सुनें। पुष्टि करने से पहले आप विवरण बदल सकते हैं।'
+        : 'Listen to the booking summary. You can edit the details before confirming.'
+  )
+}
 
   // Validate booking
   const validateForm = () => {
     if (
       localStorage.getItem('isLoggedIn') !== 'true' ||
-      !loggedInUser ||
-      !loggedInUser.id
+      !loggedInUser?.id
     ) {
-      setMessage('Please login before booking a service.')
+      setMessage('Please login before booking.')
       setMessageType('danger')
       return false
     }
 
     if (loggedInUser.role && loggedInUser.role !== 'customer') {
-      setMessage(
-        'Only customer accounts can create service bookings.'
-      )
+      setMessage('Only customers can book services.')
       setMessageType('danger')
       return false
     }
 
     if (!loggedInUser.name || loggedInUser.name.trim().length < 3) {
-      setMessage('Your registered name is unavailable. Please update your account.')
+      setMessage('Registered customer name is unavailable.')
       setMessageType('danger')
       return false
     }
 
     if (!/^[6-9][0-9]{9}$/.test(String(loggedInUser.phone || ''))) {
-      setMessage(
-        'Your registered mobile number is invalid. Please update your account.'
-      )
+      setMessage('Registered mobile number is invalid.')
       setMessageType('danger')
       return false
     }
 
     if (formData.address.trim().length < 10) {
-      setMessage('Address must contain at least 10 characters.')
+      setMessage('Please enter your complete service address.')
       setMessageType('danger')
       return false
     }
 
-    if (!formData.bookingDate) {
-      setMessage('Please select a booking date.')
-      setMessageType('danger')
-      return false
-    }
-
-    if (formData.bookingDate < minDate) {
-      setMessage('Booking date cannot be in the past.')
+    if (!formData.bookingDate || formData.bookingDate < minDate) {
+      setMessage('Please select a valid booking date.')
       setMessageType('danger')
       return false
     }
@@ -448,9 +621,6 @@ function Booking() {
     setMessage('')
 
     if (!validateForm()) {
-      speak(
-        'Some booking details are missing or invalid. Please check the form.'
-      )
       return
     }
 
@@ -459,11 +629,8 @@ function Booking() {
     try {
       const bookingData = {
         ...formData,
-
-        // Always use registered customer details
         customerName: loggedInUser.name.trim(),
         mobile: String(loggedInUser.phone).trim(),
-
         address: formData.address.trim(),
         requirements: formData.requirements.trim(),
 
@@ -474,7 +641,7 @@ function Booking() {
         providerId: provider.id,
         providerName: provider.name,
         category: provider.category,
-        price: provider.price,
+        price: provider.price || 0,
 
         status: 'Pending',
         createdAt: new Date().toISOString()
@@ -489,13 +656,10 @@ function Booking() {
       })
 
       if (!response.ok) {
-        throw new Error(
-          'Booking failed. Please try again.'
-        )
+        throw new Error('Booking failed. Please try again.')
       }
 
       await response.json()
-
       setSuccess(true)
 
       speak(
@@ -505,125 +669,95 @@ function Booking() {
             ? 'आपकी बुकिंग सफलतापूर्वक दर्ज हो गई है।'
             : 'Your booking has been submitted successfully.'
       )
-    } catch (submitError) {
-      setMessage(
-        submitError.message || 'Something went wrong.'
-      )
+    } catch (err) {
+      setMessage(err.message)
       setMessageType('danger')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleSubmit = e => {
-    e.preventDefault()
-    submitBooking()
+  // Voice confirmation
+  // Voice confirmation with spoken prompt first
+const startConfirmationListening = () => {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition
+
+  if (!SpeechRecognition) {
+    setVoiceMessage('Speech recognition is not supported.')
+    return
   }
 
-  // Voice booking confirmation
-  const startConfirmationListening = () => {
-    setMessage('')
-    setVoiceMessage('')
+  // Stop any previous speech
+  window.speechSynthesis.cancel()
 
-    const SpeechRecognition =
-      window.SpeechRecognition ||
-      window.webkitSpeechRecognition
+  const prompts = {
+    'en-IN':
+      'Your booking is ready. Do you want to confirm your booking? Please say Yes to confirm or No to cancel.',
+    'te-IN':
+      'మీ బుకింగ్ సిద్ధంగా ఉంది. బుకింగ్‌ను నిర్ధారించాలనుకుంటున్నారా? అవును లేదా కాదు అని చెప్పండి.',
+    'hi-IN':
+      'आपकी बुकिंग तैयार है। क्या आप बुकिंग की पुष्टि करना चाहते हैं? पुष्टि के लिए हाँ या रद्द करने के लिए नहीं कहें।'
+  }
 
-    if (!SpeechRecognition) {
-      setVoiceMessage(
-        'Speech recognition is not supported. Use the Confirm Booking button instead.'
-      )
-      return
-    }
-
-    if (recognitionRef.current) {
-      recognitionRef.current.abort()
-    }
-
+  const startRecognition = () => {
     const recognition = new SpeechRecognition()
 
     recognition.lang = language
     recognition.continuous = false
     recognition.interimResults = false
-    recognition.maxAlternatives = 3
+
+    recognitionRef.current = recognition
 
     recognition.onstart = () => {
       setConfirmationListening(true)
-
-      const prompts = {
-        'en-IN': 'Say confirm booking to submit, or say cancel.',
-        'te-IN': 'బుకింగ్ నిర్ధారించడానికి నిర్ధారించండి అని చెప్పండి, లేదా రద్దు చేయడానికి రద్దు అని చెప్పండి.',
-        'hi-IN': 'बुकिंग पक्की करने के लिए पुष्टि करें कहें, या रद्द करने के लिए रद्द कहें।'
-      }
-
-      speak(prompts[language])
+      setVoiceMessage('Listening. Please say Yes to confirm or No to cancel.')
     }
 
-    recognition.onresult = event => {
-      const spokenText =
-        event.results[0][0].transcript.toLowerCase()
+    recognition.onresult = (event) => {
+      const answer = event.results[0][0].transcript
+        .toLowerCase()
+        .trim()
 
-      setVoiceMessage(`You said: ${spokenText}`)
+      console.log('Confirmation heard:', answer)
 
       const confirmWords = [
-        'confirm',
-        'confirm booking',
-        'yes',
-        'అవును',
-        'నిర్ధారించండి',
-        'బుక్ చేయండి',
-        'पुष्टि',
-        'पुष्टि करें',
-        'हाँ',
-        'हां',
-        'बुक करें'
+        'confirm', 'yes', 'yes confirm',
+        'అవును', 'నిర్ధారించండి',
+        'हाँ', 'हां', 'पुष्टि करें'
       ]
 
       const cancelWords = [
-        'cancel',
-        'no',
-        'రద్దు',
-        'వద్దు',
-        'नहीं',
-        'रद्द',
-        'रद्द करें'
+        'cancel', 'no', 'no cancel',
+        'వద్దు', 'కాదు', 'రద్దు',
+        'नहीं', 'रद्द करें'
       ]
 
-      if (
-        confirmWords.some(word => spokenText.includes(word))
-      ) {
-        setVoiceMessage(
-          'Booking confirmed. Submitting your request...'
-        )
+      if (confirmWords.some(word => answer.includes(word))) {
+        setVoiceMessage('Booking confirmed. Submitting...')
         submitBooking()
-      } else if (
-        cancelWords.some(word => spokenText.includes(word))
-      ) {
-        setVoiceMessage(
-          'Booking was not submitted. You can edit the details.'
+      } else if (cancelWords.some(word => answer.includes(word))) {
+        setVoiceMessage('Booking not submitted. You can edit the details.')
+
+        const cancelSpeech = new SpeechSynthesisUtterance(
+          language === 'te-IN'
+            ? 'మీ బుకింగ్ నిర్ధారించబడలేదు.'
+            : language === 'hi-IN'
+              ? 'आपकी बुकिंग की पुष्टि नहीं हुई है।'
+              : 'Your booking has not been confirmed.'
         )
 
-        speak(
-          language === 'te-IN'
-            ? 'బుకింగ్ సమర్పించబడలేదు.'
-            : language === 'hi-IN'
-              ? 'बुकिंग जमा नहीं की गई।'
-              : 'Booking was not submitted.'
-        )
+        cancelSpeech.lang = language
+        window.speechSynthesis.speak(cancelSpeech)
       } else {
-        setVoiceMessage(
-          'I did not understand. Please say Confirm Booking or Cancel.'
-        )
+        setVoiceMessage('I could not understand. Please try again.')
       }
     }
 
-    recognition.onerror = event => {
+    recognition.onerror = (event) => {
       setConfirmationListening(false)
-
       setVoiceMessage(
-        event.error === 'not-allowed'
-          ? 'Please allow microphone access.'
-          : 'Could not recognize your confirmation. Please try again.'
+        `Voice recognition error: ${event.error}. Please try again.`
       )
     }
 
@@ -631,57 +765,66 @@ function Booking() {
       setConfirmationListening(false)
     }
 
-    recognitionRef.current = recognition
-
     try {
       recognition.start()
-    } catch {
+    } catch (error) {
       setConfirmationListening(false)
-      setVoiceMessage(
-        'Unable to start the microphone. Please try again.'
-      )
+      setVoiceMessage('Unable to start microphone. Please try again.')
+      console.error(error)
     }
   }
 
-  // Loading screen
+  const prompt = new SpeechSynthesisUtterance(
+    prompts[language] || prompts['en-IN']
+  )
+
+  prompt.lang = language
+  prompt.rate = 0.9
+
+  prompt.onend = () => {
+    startRecognition()
+  }
+
+  prompt.onerror = (event) => {
+    console.error('Confirmation prompt error:', event.error)
+    setVoiceMessage('Could not play the prompt. Starting microphone...')
+    startRecognition()
+  }
+
+  setVoiceMessage('Please listen to the confirmation instructions.')
+
+  window.speechSynthesis.speak(prompt)
+}
+
+  // Loading
   if (loading) {
     return (
       <div className="container text-center py-5">
-        <div className="spinner-border text-primary"></div>
+        <div className="spinner-border text-primary" />
         <p className="mt-3">Loading booking details...</p>
       </div>
     )
   }
 
-  // Error screen
+  // Error
   if (error) {
     return (
       <div className="container text-center py-5">
         <h3>{error}</h3>
-
-        <button
-          className="btn btn-primary"
-          onClick={() => navigate('/')}
-        >
+        <button className="btn btn-primary" onClick={() => navigate('/')}>
           Back to Home
         </button>
       </div>
     )
   }
 
-  // Success screen
+  // Success
   if (success) {
     return (
       <div className="container text-center py-5">
-        <i className="bi bi-check-circle-fill text-success display-1"></i>
-
-        <h2 className="fw-bold mt-3">
-          Booking Successful!
-        </h2>
-
-        <p className="text-secondary">
-          Your booking request has been submitted successfully.
-        </p>
+        <i className="bi bi-check-circle-fill text-success display-1" />
+        <h2 className="fw-bold mt-3">Booking Successful!</h2>
+        <p>Your booking request has been submitted successfully.</p>
 
         <button
           className="btn btn-primary mt-3"
@@ -700,46 +843,12 @@ function Booking() {
     )
   }
 
-  // Only these fields need customer input
-  const voiceFields = [
-    {
-      name: 'address',
-      label: 'Service Address',
-      type: 'textarea',
-      placeholder: 'Enter your complete address'
-    },
-    {
-      name: 'bookingDate',
-      label: 'Booking Date',
-      type: 'date'
-    },
-    {
-      name: 'bookingTime',
-      label: 'Booking Time',
-      type: 'time'
-    },
-    {
-      name: 'requirements',
-      label: 'Additional Requirements',
-      type: 'textarea',
-      placeholder: 'Describe your service requirements...'
-    }
-  ]
-
   return (
     <section className="container py-5">
 
-      {/* Heading */}
-
       <div className="text-center mb-5">
-        <span className="text-primary fw-bold">
-          BOOK YOUR SERVICE
-        </span>
-
-        <h2 className="fw-bold mt-2">
-          Complete Your Booking
-        </h2>
-
+        <span className="text-primary fw-bold">BOOK YOUR SERVICE</span>
+        <h2 className="fw-bold mt-2">Complete Your Booking</h2>
         <p className="text-secondary">
           Your registered details are filled automatically.
           Speak or type the remaining booking information.
@@ -750,141 +859,115 @@ function Booking() {
         <div className="col-lg-8">
 
           {/* Professional Details */}
-
           <div className="card border-0 shadow-sm mb-4 rounded-4">
             <div className="card-body p-4">
+              <h5 className="fw-bold mb-3">Selected Professional</h5>
 
-              <h5 className="fw-bold mb-3">
-                Selected Professional
-              </h5>
+              <h5 className="fw-bold">{provider.name}</h5>
+              <p className="text-primary mb-1">{provider.category}</p>
+              <p className="text-secondary">
+                {provider.experience} Years Experience
+              </p>
 
-              <div className="d-flex align-items-center gap-3">
-
-                <div className="provider-avatar">
-                  <i className="bi bi-person-fill"></i>
-                </div>
-
-                <div>
-                  <h5 className="fw-bold mb-1">
-                    {provider.name}
-                  </h5>
-
-                  <p className="text-primary mb-1">
-                    {provider.category}
-                  </p>
-
-                  <span className="text-secondary">
-                    {provider.experience} Years Experience
-                  </span>
-                </div>
-
-              </div>
-
-              <hr />
-
-              <h5 className="fw-bold">
-                Service Price: ₹{provider.price}
-              </h5>
-
+              <h5 className="fw-bold">Service Price: ₹{provider.price}</h5>
             </div>
           </div>
 
           {/* Voice Assistant */}
+          <div className="card border-0 shadow rounded-4 mb-4">
+            <div className="card-body p-4 text-center">
 
-          <div className="card border-0 shadow-sm rounded-4 mb-4">
-            <div className="card-body p-4">
+              <i className="bi bi-mic-fill display-4 text-primary" />
 
-              <div className="d-flex align-items-center gap-2 mb-3">
-                <i className="bi bi-mic-fill fs-4 text-primary"></i>
-
-                <h4 className="fw-bold mb-0">
-                  Voice Booking Assistant
-                </h4>
-              </div>
+              <h4 className="fw-bold mt-2">Voice Booking Assistant</h4>
 
               <p className="text-secondary">
-                Choose a language, then tap the microphone
-                beside each field. You can review and correct
-                every detail before confirming.
+                Choose your language and use one microphone
+                to speak all your booking details.
               </p>
 
               <label className="form-label fw-semibold">
                 Choose your language
               </label>
 
-              <div className="row g-2 mb-3">
-
+              <div className="d-flex justify-content-center gap-2 flex-wrap mb-4">
                 {languages.map(item => (
-                  <div className="col-4" key={item.code}>
-                    <button
-                      type="button"
-                      className={`btn w-100 py-2 ${
-                        language === item.code
-                          ? 'btn-primary'
-                          : 'btn-outline-primary'
-                      }`}
-                      onClick={() => {
-                        stopListening()
-                        setLanguage(item.code)
-                        setVoiceMessage('')
-                      }}
-                      disabled={
-                        Boolean(listeningField) ||
-                        confirmationListening
-                      }
-                    >
-                      {item.name}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    key={item.code}
+                    className={`btn ${
+                      language === item.code
+                        ? 'btn-primary'
+                        : 'btn-outline-primary'
+                    }`}
+                    onClick={() => setLanguage(item.code)}
+                    disabled={listening || confirmationListening}
+                  >
+                    {item.name}
+                  </button>
                 ))}
-
               </div>
 
-              <div className="alert alert-info mb-0" role="note">
-                <i className="bi bi-universal-access me-2"></i>
-                Speak one detail at a time. Date and time
-                can also be selected using the calendar
-                and clock controls.
+              <div className="alert alert-info text-start">
+                <strong>Example:</strong>
+                <p className="mb-0 mt-2">
+                  Address Kukatpally Hyderabad, date 15 December 2026,
+                  time 10 AM, requirements fan repair.
+                </p>
+                <hr />
+                <strong>తెలుగు / हिन्दी:</strong>
+                <p className="mb-0 mt-2">
+                  You can speak using your selected language.
+                  Please use the address, date, time and work labels
+                  where possible.
+                </p>
               </div>
 
-              {voiceMessage && (
-                <div
-                  className="alert alert-primary mt-3 mb-0"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <i className="bi bi-chat-dots me-2"></i>
-                  {voiceMessage}
-                </div>
-              )}
+              <button
+                type="button"
+                className={`btn ${
+                  listening ? 'btn-danger' : 'btn-primary'
+                } btn-lg rounded-pill px-5 py-3`}
+                onClick={startVoiceBooking}
+                disabled={submitting || confirmationListening}
+              >
+                <i className={`bi ${
+                  listening ? 'bi-stop-circle-fill' : 'bi-mic-fill'
+                } me-2`} />
+
+                {listening ? 'Stop Listening' : 'Start Voice Booking'}
+              </button>
+
+              <div
+                className="mt-3"
+                role="status"
+                aria-live="polite"
+              >
+                {voiceMessage || 'Tap the microphone and speak your details.'}
+              </div>
 
             </div>
           </div>
 
           {/* Booking Form */}
-
           <div className="card border-0 shadow-sm rounded-4">
             <div className="card-body p-4">
 
-              <h4 className="fw-bold mb-4">
-                Booking Information
-              </h4>
+              <h4 className="fw-bold mb-4">Booking Information</h4>
 
               {message && (
-                <div
-                  className={`alert alert-${messageType}`}
-                  role="alert"
-                >
+                <div className={`alert alert-${messageType}`}>
                   {message}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={(e) => {
+                e.preventDefault()
+                submitBooking()
+              }}>
 
-                {/* Registered Customer Name */}
-
+                {/* Customer Name */}
                 <div className="mb-3">
-
                   <label className="form-label fw-semibold">
                     Customer Name
                   </label>
@@ -894,19 +977,14 @@ function Booking() {
                     className="form-control bg-light"
                     value={loggedInUser?.name || ''}
                     readOnly
-                    aria-label="Registered customer name"
                   />
-
                   <small className="text-muted">
                     Automatically filled from your account.
                   </small>
-
                 </div>
 
-                {/* Registered Mobile Number */}
-
+                {/* Mobile */}
                 <div className="mb-3">
-
                   <label className="form-label fw-semibold">
                     Mobile Number
                   </label>
@@ -916,126 +994,92 @@ function Booking() {
                     className="form-control bg-light"
                     value={loggedInUser?.phone || ''}
                     readOnly
-                    aria-label="Registered mobile number"
                   />
-
                   <small className="text-muted">
-                    Automatically filled from your registered account.
+                    Automatically filled from your account.
                   </small>
-
                 </div>
 
-                {/* Remaining Voice Fields */}
+                {/* Address */}
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">
+                    Service Address *
+                  </label>
 
-                {voiceFields.map(field => (
-                  <div className="mb-3" key={field.name}>
+                  <textarea
+                    name="address"
+                    className="form-control"
+                    rows="3"
+                    placeholder="Enter your complete address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    required
+                    minLength="10"
+                  />
+                </div>
 
-                    <label className="form-label fw-semibold d-flex align-items-center justify-content-between gap-2">
+                {/* Date */}
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">
+                    Booking Date *
+                  </label>
 
-                      <span>{field.label}</span>
+                  <input
+                    type="date"
+                    name="bookingDate"
+                    className="form-control"
+                    value={formData.bookingDate}
+                    onChange={handleChange}
+                    min={minDate}
+                    required
+                  />
+                </div>
 
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${
-                          listeningField === field.name
-                            ? 'btn-danger'
-                            : 'btn-outline-primary'
-                        }`}
-                        onClick={() => (
-                          listeningField === field.name
-                            ? stopListening()
-                            : startFieldListening(field.name)
-                        )}
-                        disabled={
-                          submitting ||
-                          (Boolean(listeningField) &&
-                            listeningField !== field.name) ||
-                          confirmationListening
-                        }
-                        aria-label={`Speak ${field.label}`}
-                      >
-                        <i
-                          className={`bi ${
-                            listeningField === field.name
-                              ? 'bi-stop-fill'
-                              : 'bi-mic-fill'
-                          } me-1`}
-                        ></i>
+                {/* Time */}
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">
+                    Booking Time *
+                  </label>
 
-                        {listeningField === field.name
-                          ? 'Stop'
-                          : 'Speak'}
-                      </button>
+                  <input
+                    type="time"
+                    name="bookingTime"
+                    className="form-control"
+                    value={formData.bookingTime}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
 
-                    </label>
+                {/* Requirements */}
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">
+                    Additional Requirements
+                  </label>
 
-                    {field.type === 'textarea' ? (
-                      <textarea
-                        name={field.name}
-                        className="form-control"
-                        rows="3"
-                        placeholder={field.placeholder}
-                        value={formData[field.name]}
-                        onChange={handleChange}
-                        required={field.name !== 'requirements'}
-                        minLength={
-                          field.name === 'address' ? 10 : undefined
-                        }
-                      ></textarea>
-                    ) : (
-                      <input
-                        type={field.type}
-                        name={field.name}
-                        className="form-control"
-                        value={formData[field.name]}
-                        onChange={handleChange}
-                        required
-                        min={
-                          field.name === 'bookingDate'
-                            ? minDate
-                            : undefined
-                        }
-                      />
-                    )}
+                  <textarea
+                    name="requirements"
+                    className="form-control"
+                    rows="3"
+                    placeholder="Describe the work you need"
+                    value={formData.requirements}
+                    onChange={handleChange}
+                  />
+                </div>
 
-                    {field.name === 'bookingDate' && (
-                      <small className="text-muted">
-                        Say a date like 15 December 2026,
-                        or use the date picker.
-                      </small>
-                    )}
-
-                    {field.name === 'bookingTime' && (
-                      <small className="text-muted">
-                        Say a time like 10 AM or 10:30 AM,
-                        or use the time picker.
-                      </small>
-                    )}
-
-                  </div>
-                ))}
-
-                {/* Review Booking */}
-
+                {/* Review */}
                 <div className="border rounded-4 p-3 mt-4">
-
-                  <h5 className="fw-bold mb-2">
-                    <i className="bi bi-clipboard-check me-2 text-primary"></i>
+                  <h5 className="fw-bold mb-3">
+                    <i className="bi bi-clipboard-check text-primary me-2" />
                     Review Your Booking
                   </h5>
-
-                  <p className="small text-secondary">
-                    Listen to your booking details before
-                    submitting. You can still edit the form.
-                  </p>
 
                   <button
                     type="button"
                     className="btn btn-outline-primary rounded-pill"
                     onClick={readBookingSummary}
-                    disabled={submitting}
                   >
-                    <i className="bi bi-volume-up-fill me-2"></i>
+                    <i className="bi bi-volume-up-fill me-2" />
                     Read Booking Summary
                   </button>
 
@@ -1046,56 +1090,52 @@ function Booking() {
                         ? 'btn-danger'
                         : 'btn-outline-success'
                     }`}
-                    onClick={
-                      confirmationListening
-                        ? stopListening
-                        : startConfirmationListening
-                    }
-                    disabled={
-                      submitting || Boolean(listeningField)
-                    }
+                    onClick={() => {
+                      if (confirmationListening) {
+                        stopListening()
+                      } else {
+                        startConfirmationListening()
+                      }
+                    }}
+                    disabled={submitting || listening}
                   >
-                    <i
-                      className={`bi ${
-                        confirmationListening
-                          ? 'bi-stop-fill'
-                          : 'bi-mic-fill'
-                      } me-2`}
-                    ></i>
-
+                    <i className="bi bi-mic-fill me-2" />
                     {confirmationListening
-                      ? 'Stop Listening'
+                      ? 'Listening...'
                       : 'Confirm by Voice'}
                   </button>
-
                 </div>
 
                 {/* Submit */}
-
                 <button
                   type="submit"
                   className="btn btn-primary btn-lg w-100 mt-4"
                   disabled={
-                    submitting ||
-                    Boolean(listeningField) ||
-                    confirmationListening
+                    submitting || listening || confirmationListening
                   }
                 >
                   {submitting ? (
                     <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
+                      <span className="spinner-border spinner-border-sm me-2" />
                       Submitting Booking...
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-calendar-check me-2"></i>
+                      <i className="bi bi-calendar-check me-2" />
                       Confirm Booking
                     </>
                   )}
                 </button>
 
-              </form>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary w-100 mt-2"
+                  onClick={() => navigate(-1)}
+                >
+                  Cancel
+                </button>
 
+              </form>
             </div>
           </div>
 

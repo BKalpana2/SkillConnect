@@ -17,10 +17,11 @@ function ProviderDetails() {
   const [deleting, setDeleting] = useState(false)
 
   // Check whether the logged-in user owns this professional
-  const isOwner =
-    provider &&
-    loggedInUser?.id &&
-    String(provider.userId) === String(loggedInUser.id)
+const isOwner =
+  provider &&
+  loggedInUser?.role === 'professional' &&
+  loggedInUser?.id &&
+  String(provider.userId) === String(loggedInUser.id)
 
   // Fetch professional details
   useEffect(() => {
