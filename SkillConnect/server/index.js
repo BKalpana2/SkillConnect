@@ -1,7 +1,7 @@
+
 const express = require('express')
 const cors = require('cors')
 const path = require('path')
-const fs = require('fs')
 
 require('dotenv').config({
   path: path.join(__dirname, '.env')
@@ -12,37 +12,98 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
-app.post('/api/telugu-tts', async (req, res) => {
-  try {
-    const { text } = req.body
-    console.log('Backend received text:', JSON.stringify(text))
-console.log('Backend received text length:', text?.length)
+// Check API configuration
+function checkApiKey(res) {
+  if (!process.env.SONEX_API_KEY) {
+    res.status(500).json({
+      message: 'Sonex API key is missing'
+    })
+    return false
+  }
 
-    if (!process.env.SONEX_API_KEY) {
-      return res.status(500).json({
-        message: 'Sonex API key is missing'
+  return true
+}
+
+// Get available Telugu voices
+app.get('/api/telugu-voices', async (req, res) => {
+  try {
+    if (!checkApiKey(res)) return
+
+    const response = await fetch(
+      'https://api.sonexlabs.com/v1/voices',
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.SONEX_API_KEY}`
+        }
+      }
+    )
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        message: 'Unable to fetch voices'
       })
     }
 
-    if (!text) {
+    const voices = await response.json()
+
+    const teluguVoices = voices
+      .filter(voice => {
+        const languages = [
+          ...(voice.languages || []),
+          voice.language || ''
+        ]
+
+        return languages.some(language =>
+          language.toLowerCase().includes('telugu')
+        )
+      })
+      .map(voice => ({
+        id: voice.id,
+        name: voice.name,
+        gender: voice.gender,
+        tags: voice.tags,
+        preview_url: voice.preview_url
+      }))
+
+    res.json(teluguVoices)
+
+  } catch (error) {
+    console.error('Voice list error:', error)
+
+    res.status(500).json({
+      message: 'Backend error while fetching voices'
+    })
+  }
+})
+
+// Telugu Text-to-Speech
+app.post('/api/telugu-tts', async (req, res) => {
+  try {
+    const { text } = req.body
+
+    if (!checkApiKey(res)) return
+
+    if (!text || typeof text !== 'string' || !text.trim()) {
       return res.status(400).json({
-        message: 'Text is required'
+        message: 'Valid text is required'
       })
     }
 
     const response = await fetch(
-        'https://api.sonexlabs.com/v1/speech',
+      'https://api.sonexlabs.com/v1/speech',
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${process.env.SONEX_API_KEY}`
         },
-     body: JSON.stringify({
-  text,
-  voice_id: process.env.SONEX_VOICE_ID,
-  speed: 0.75
-})
+        body: JSON.stringify({
+          text: text.trim(),
+          voice_id: process.env.SONEX_VOICE_ID,
+          speed: 1.0,
+          output_format: 'wav',
+          sample_rate: 24000
+        })
       }
     )
 
@@ -56,35 +117,24 @@ console.log('Backend received text length:', text?.length)
     }
 
     if (response.headers.get('X-Voice-Fallback') === 'true') {
+      console.error(
+        'Sonex voice fallback:',
+        response.headers.get('X-Voice-Fallback-Reason')
+      )
+
       return res.status(502).json({
-        message: 'Selected voice ID was not recognized'
+        message: 'Configured Telugu voice was not recognized'
       })
     }
 
-    // Convert Sonex response into audio buffer
     const audioBuffer = Buffer.from(
       await response.arrayBuffer()
-    )
-
-    // Save audio file for testing
-    fs.writeFileSync(
-      path.join(__dirname, 'sonex-test.wav'),
-      audioBuffer
     )
 
     console.log('Sonex audio size:', audioBuffer.length, 'bytes')
     console.log(
       'Sonex content type:',
       response.headers.get('Content-Type')
-    )
-
-    // Check WAV audio duration
-    const byteRate = audioBuffer.readUInt32LE(28)
-
-    console.log(
-      'Sonex audio duration:',
-      ((audioBuffer.length - 44) / byteRate).toFixed(2),
-      'seconds'
     )
 
     res.set(
@@ -95,7 +145,7 @@ console.log('Backend received text length:', text?.length)
     res.send(audioBuffer)
 
   } catch (error) {
-    console.error(error)
+    console.error('TTS error:', error)
 
     res.status(500).json({
       message: 'Backend error'

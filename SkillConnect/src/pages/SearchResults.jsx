@@ -22,19 +22,23 @@ function SearchResults() {
 
   const [voiceLanguage, setVoiceLanguage] = useState('en-IN')
   const [isListening, setIsListening] = useState(false)
+  const [isSelectingLanguage, setIsSelectingLanguage] = useState(false)
   const [voiceMessage, setVoiceMessage] = useState('')
   const [isSpeaking, setIsSpeaking] = useState(false)
 
   const recognitionRef = useRef(null)
-  const audioRef = useRef(null)
-  const audioUrlRef = useRef(null)
-  const speechResolverRef = useRef(null)
+  const speechRequestIdRef = useRef(0)
 
   const announceResultsRef = useRef(false)
   const voiceResultsRef = useRef([])
   const voiceIndexRef = useRef(0)
   const lastSpokenTextRef = useRef('')
   const speechCancelledRef = useRef(false)
+
+  const languageSelectionActiveRef = useRef(false)
+  const languageSelectedRef = useRef(false)
+  const languageAttemptIndexRef = useRef(0)
+  const languageAttemptsRef = useRef(['en-IN', 'hi-IN'])
 
   const categories = [
     'Electrical',
@@ -51,109 +55,82 @@ function SearchResults() {
     electrical: 'electrician',
     plumbing: 'plumber',
     carpentry: 'carpenter',
-    'home cleaning': 'cleaning'
+    'home cleaning': 'cleaning',
+    'ac repair': 'ac',
+    'appliance repair': 'appliance'
   }
 
   const voiceServices = [
     {
       category: 'Electrical',
-      keywords: [
-        'electrician', 'electrical', 'electric',
-        'ఎలక్ట్రీషియన్', 'ఎలక్ట్రిషియన్',
-        'విద్యుత్', 'కరెంట్',
-        'इलेक्ट्रीशियन', 'बिजली'
-      ]
+      keywords: ['electrician', 'electrical', 'electric']
     },
     {
       category: 'Plumbing',
-      keywords: [
-        'plumber', 'plumbing',
-        'ప్లంబర్', 'పైపులు', 'నీటి పైపులు',
-        'प्लंबर', 'प्लंबिंग'
-      ]
+      keywords: ['plumber', 'plumbing']
     },
     {
       category: 'Carpentry',
-      keywords: [
-        'carpenter', 'carpentry',
-        'కార్పెంటర్', 'వడ్రంగి',
-        'बढ़ई', 'कारपेंटर'
-      ]
+      keywords: ['carpenter', 'carpentry', 'badhai']
     },
     {
       category: 'Home Cleaning',
-      keywords: [
-        'cleaning', 'cleaner', 'home cleaning',
-        'క్లీనింగ్', 'ఇంటి శుభ్రత', 'ఇల్లు శుభ్రం',
-        'सफाई', 'क्लीनिंग'
-      ]
+      keywords: ['cleaning', 'cleaner', 'home cleaning', 'safai']
     },
     {
       category: 'AC Repair',
-      keywords: [
-        'ac repair', 'air conditioner', 'ac service',
-        'ఏసీ', 'ఏసీ రిపేర్', 'ఎయిర్ కండిషనర్',
-        'एसी', 'एसी रिपेयर'
-      ]
+      keywords: ['ac repair', 'air conditioner', 'ac service']
     },
     {
       category: 'Painting',
-      keywords: [
-        'painting', 'painter',
-        'పెయింటింగ్', 'పెయింటర్', 'పెయింట్',
-        'पेंटिंग', 'पेंटर'
-      ]
+      keywords: ['painting', 'painter']
     },
     {
       category: 'Appliance Repair',
       keywords: [
-        'appliance repair', 'washing machine',
-        'refrigerator repair', 'అప్లయన్స్',
-        'వాషింగ్ మెషిన్', 'ఫ్రిజ్',
-        'उपकरण मरम्मत', 'वॉशिंग मशीन'
+        'appliance repair',
+        'washing machine',
+        'refrigerator repair'
       ]
     },
     {
       category: 'Gardening',
-      keywords: [
-        'gardening', 'gardener', 'garden',
-        'గార్డెనింగ్', 'తోట', 'మొక్కలు',
-        'बागवानी', 'माली'
-      ]
+      keywords: ['gardening', 'gardener', 'garden']
     }
   ]
 
   const voiceLocations = [
     {
       name: 'Hyderabad',
-      keywords: ['hyderabad', 'హైదరాబాద్', 'హైదరాబాదు', 'हैदराबाद']
+      keywords: ['hyderabad', 'हैदराबाद']
     },
     {
       name: 'Kukatpally',
-      keywords: ['kukatpally', 'కూకట్‌పల్లి', 'కూకట్ పల్లి', 'कुकटपल्ली']
+      keywords: ['kukatpally', 'कुकटपल्ली']
     },
     {
       name: 'Secunderabad',
-      keywords: ['secunderabad', 'సికింద్రాబాద్', 'सिकंदराबाद']
+      keywords: ['secunderabad', 'सिकंदराबाद']
     },
     {
       name: 'Guntur',
-      keywords: ['guntur', 'గుంటూరు', 'गुंटूर']
+      keywords: ['guntur', 'गुंटूर']
     },
     {
       name: 'Vijayawada',
-      keywords: ['vijayawada', 'విజయవాడ', 'विजयवाड़ा']
+      keywords: ['vijayawada', 'विजयवाड़ा']
     },
     {
       name: 'Madhapur',
-      keywords: ['madhapur', 'మాదాపూర్', 'माधापुर']
+      keywords: ['madhapur', 'माधापुर']
     },
     {
       name: 'Ameerpet',
-      keywords: ['ameerpet', 'అమీర్‌పేట్', 'అమీర్ పేట్', 'अमीरपेट']
+      keywords: ['ameerpet', 'अमीरपेट']
     }
   ]
 
+  // SYNC SEARCH PARAMETERS
   useEffect(() => {
     setSearchName(name)
     setSearchLocation(location)
@@ -174,7 +151,8 @@ function SearchResults() {
         }
 
         const data = await response.json()
-        setProviders(data)
+
+        setProviders(Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Provider fetch error:', err)
         setError('Unable to load professionals. Please try again.')
@@ -189,131 +167,57 @@ function SearchResults() {
   // STOP CURRENT SPEECH
   const stopSpeaking = () => {
     speechCancelledRef.current = true
+    speechRequestIdRef.current += 1
 
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel()
     }
 
-    if (audioRef.current) {
-      audioRef.current.onended = null
-      audioRef.current.onerror = null
-      audioRef.current.pause()
-      audioRef.current = null
-    }
-
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current)
-      audioUrlRef.current = null
-    }
-
-    if (speechResolverRef.current) {
-      speechResolverRef.current()
-      speechResolverRef.current = null
-    }
-
     setIsSpeaking(false)
   }
 
-  // TEXT TO SPEECH
-  const speakText = async (text) => {
-    if (!text) return
+  // TEXT TO SPEECH - ENGLISH AND HINDI
+  const speakText = (text) => {
+    if (!text || !window.speechSynthesis) {
+      setIsSpeaking(false)
+      return Promise.resolve()
+    }
 
     stopSpeaking()
-
     speechCancelledRef.current = false
+
+    const requestId = ++speechRequestIdRef.current
+
     lastSpokenTextRef.current = text
     setIsSpeaking(true)
 
-    // TELUGU: SONEX LABS
-    if (voiceLanguage === 'te-IN') {
-      try {
-        const response = await fetch(
-          'http://localhost:5000/api/telugu-tts',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ text })
-          }
-        )
-
-        if (!response.ok) {
-          throw new Error('Telugu voice service failed')
-        }
-
-        if (speechCancelledRef.current) return
-
-        const audioBlob = await response.blob()
-        const audioUrl = URL.createObjectURL(audioBlob)
-
-        audioUrlRef.current = audioUrl
-
-        const audio = new Audio(audioUrl)
-        audioRef.current = audio
-
-        await new Promise((resolve, reject) => {
-          speechResolverRef.current = resolve
-
-          audio.onended = () => {
-            speechResolverRef.current = null
-            resolve()
-          }
-
-          audio.onerror = () => {
-            speechResolverRef.current = null
-            reject(new Error('Unable to play Telugu audio'))
-          }
-
-          audio.play().catch(reject)
-        })
-
-        if (audioUrlRef.current === audioUrl) {
-          URL.revokeObjectURL(audioUrl)
-          audioUrlRef.current = null
-        }
-
-        audioRef.current = null
-        setIsSpeaking(false)
-      } catch (err) {
-        console.error('Telugu TTS error:', err)
-        setIsSpeaking(false)
-
-        if (!speechCancelledRef.current) {
-          setVoiceMessage(
-            'Telugu voice is temporarily unavailable. Please check the backend server.'
-          )
-        }
-      }
-
-      return
-    }
-
-    // ENGLISH AND HINDI: BROWSER SPEECH
-    if (!window.speechSynthesis) {
-      setIsSpeaking(false)
-      setVoiceMessage('Speech output is not supported in this browser.')
-      return
-    }
-
-    await new Promise(resolve => {
+    return new Promise(resolve => {
       const utterance = new SpeechSynthesisUtterance(text)
 
       utterance.lang = voiceLanguage
-      utterance.rate = 0.9
+      utterance.rate = 0.85
       utterance.pitch = 1
 
-      speechResolverRef.current = resolve
+      const isCurrentRequest = () =>
+        !speechCancelledRef.current &&
+        requestId === speechRequestIdRef.current
 
       utterance.onend = () => {
-        speechResolverRef.current = null
-        setIsSpeaking(false)
+        if (isCurrentRequest()) {
+          setIsSpeaking(false)
+        }
+
         resolve()
       }
 
-      utterance.onerror = () => {
-        speechResolverRef.current = null
-        setIsSpeaking(false)
+      utterance.onerror = (event) => {
+        console.error('Browser speech error:', event.error)
+
+        if (isCurrentRequest()) {
+          setIsSpeaking(false)
+          setVoiceMessage('Unable to speak this message.')
+        }
+
         resolve()
       }
 
@@ -324,56 +228,78 @@ function SearchResults() {
   // PROFESSIONAL DETAILS FOR VOICE
   const getProviderSpeech = (provider, index) => {
     const providerName = provider.name || 'Professional'
-    const providerCategory = provider.category || 'Home service'
-    const experience = provider.experience || 'Not specified'
+    const providerCategory = provider.category || 'Home Service'
+    const providerLocation = provider.location || ''
+
+    const experience = provider.experience
     const price = provider.price
     const rating = provider.rating
-    const providerLocation = provider.location || 'Location not specified'
-
-    if (voiceLanguage === 'te-IN') {
-      return (
-        `${index + 1}వ ప్రొఫెషనల్. ` +
-        `పేరు ${providerName}. ` +
-        `సేవ ${providerCategory}. ` +
-        `అనుభవం ${experience}. ` +
-        `ప్రాంతం ${providerLocation}. ` +
-        (price != null ? `ధర ${price} రూపాయలు. ` : '') +
-        (rating != null ? `రేటింగ్ ${rating}. ` : '')
-      )
-    }
+    const reviews = provider.reviews
 
     if (voiceLanguage === 'hi-IN') {
-      return (
-        `प्रोफेशनल नंबर ${index + 1}. ` +
-        `नाम ${providerName}. ` +
-        `सेवा ${providerCategory}. ` +
-        `अनुभव ${experience}. ` +
-        `स्थान ${providerLocation}. ` +
-        (price != null ? `कीमत ${price} रुपये. ` : '') +
-        (rating != null ? `रेटिंग ${rating}. ` : '')
-      )
+      let message = `प्रोफेशनल नंबर ${index + 1}. `
+
+      message += `${providerName} उपलब्ध हैं। `
+      message += `सेवा ${providerCategory} है। `
+
+      if (experience !== undefined && experience !== null && experience !== '') {
+        message += `${experience} साल का अनुभव है। `
+      }
+
+      if (providerLocation) {
+        message += `${providerLocation} में सेवाएं उपलब्ध हैं। `
+      }
+
+      if (price !== undefined && price !== null && price !== '') {
+        message += `सर्विस चार्ज ${price} रुपये है। `
+      }
+
+      if (rating !== undefined && rating !== null && rating !== '') {
+        message += `रेटिंग ${rating} है। `
+      }
+
+      if (reviews !== undefined && reviews !== null && reviews !== '') {
+        message += `${reviews} ग्राहक समीक्षाएं हैं। `
+      }
+
+      return message
     }
 
-    return (
-      `Professional number ${index + 1}. ` +
-      `Name: ${providerName}. ` +
-      `Service: ${providerCategory}. ` +
-      `Experience: ${experience}. ` +
-      `Location: ${providerLocation}. ` +
-      (price != null ? `Price: ${price} rupees. ` : '') +
-      (rating != null ? `Rating: ${rating}. ` : '')
-    )
+    let message = `Professional number ${index + 1}. `
+
+    message += `${providerName} is available. `
+    message += `Service: ${providerCategory}. `
+
+    if (experience !== undefined && experience !== null && experience !== '') {
+      message += `Experience: ${experience} years. `
+    }
+
+    if (providerLocation) {
+      message += `Location: ${providerLocation}. `
+    }
+
+    if (price !== undefined && price !== null && price !== '') {
+      message += `Service charge: ${price} rupees. `
+    }
+
+    if (rating !== undefined && rating !== null && rating !== '') {
+      message += `Customer rating: ${rating}. `
+    }
+
+    if (reviews !== undefined && reviews !== null && reviews !== '') {
+      message += `${reviews} customer reviews. `
+    }
+
+    return message
   }
 
   // ANNOUNCE SEARCH RESULTS
   const announceProfessionals = async (results) => {
-    if (!results.length) {
+    if (!Array.isArray(results) || results.length === 0) {
       const message =
-        voiceLanguage === 'te-IN'
-          ? 'క్షమించండి. మీరు అడిగిన సేవకు ప్రస్తుతం ప్రొఫెషనల్స్ అందుబాటులో లేరు. మరో ప్రాంతం లేదా సేవ కోసం ప్రయత్నించండి.'
-          : voiceLanguage === 'hi-IN'
-            ? 'क्षमा करें। आपकी खोज के लिए अभी कोई प्रोफेशनल उपलब्ध नहीं है। कृपया दूसरी सेवा या स्थान चुनें।'
-            : 'Sorry. No professionals are currently available for your search. Please try another service or location.'
+        voiceLanguage === 'hi-IN'
+          ? 'क्षमा करें। आपकी खोज के लिए कोई प्रोफेशनल उपलब्ध नहीं है।'
+          : 'Sorry. No professionals are available for your search.'
 
       setVoiceMessage(message)
       await speakText(message)
@@ -386,57 +312,47 @@ function SearchResults() {
     const total = results.length
 
     const introduction =
-      voiceLanguage === 'te-IN'
-        ? `మీ శోధనకు ${total} మంది ప్రొఫెషనల్స్ అందుబాటులో ఉన్నారు. వారి వివరాలు చెబుతాను.`
-        : voiceLanguage === 'hi-IN'
-          ? `आपकी खोज के लिए ${total} प्रोफेशनल उपलब्ध हैं। उनके विवरण सुनिए।`
-          : `${total} professionals are available for your search. Here are their details.`
+      voiceLanguage === 'hi-IN'
+        ? `आपकी खोज के लिए ${total} प्रोफेशनल उपलब्ध हैं। अब उनके विवरण सुनिए।`
+        : `${total} professionals are available. Now I will tell you their details.`
 
-    setVoiceMessage(
-      `${total} professionals found. Reading their details aloud.`
-    )
-
+    setVoiceMessage(introduction)
     await speakText(introduction)
 
     if (speechCancelledRef.current) return
 
-    // Announce the first three professionals
-    const firstThree = results.slice(0, 3)
-
-    for (let i = 0; i < firstThree.length; i++) {
+    for (let i = 0; i < Math.min(total, 3); i++) {
       if (speechCancelledRef.current) return
 
-      await speakText(getProviderSpeech(firstThree[i], i))
+      const provider = results[i]
+      const details = getProviderSpeech(provider, i)
+
+      setVoiceMessage(
+        `Reading details of ${provider.name || 'professional'}`
+      )
+
+      await speakText(details)
+
+      if (speechCancelledRef.current) return
 
       voiceIndexRef.current = i + 1
     }
 
-    if (speechCancelledRef.current) return
-
     const ending =
       total > 3
-        ? voiceLanguage === 'te-IN'
-          ? 'మరిన్ని వివరాలు వినడానికి మైక్రోఫోన్ నొక్కి నెక్స్ట్ అని చెప్పండి.'
-          : voiceLanguage === 'hi-IN'
-            ? 'अगले प्रोफेशनल की जानकारी सुनने के लिए माइक्रोफोन दबाकर नेक्स्ट कहें।'
-            : 'To hear the next professional, press the microphone and say next.'
-        : voiceLanguage === 'te-IN'
-          ? 'ప్రొఫెషనల్ వివరాలు పూర్తయ్యాయి. బుకింగ్ కొనసాగించడానికి ప్రొఫెషనల్ వివరాలను ఎంచుకోండి.'
-          : voiceLanguage === 'hi-IN'
-            ? 'सभी प्रोफेशनल की जानकारी पूरी हुई। बुकिंग जारी रखने के लिए प्रोफेशनल चुनें।'
-            : 'That is all the available professional information. Select a professional to continue booking.'
+        ? voiceLanguage === 'hi-IN'
+          ? 'अगले प्रोफेशनल के लिए नेक्स्ट कहें।'
+          : 'Say Next to hear more professionals.'
+        : voiceLanguage === 'hi-IN'
+          ? 'सभी विवरण पूरे हुए। बुकिंग के लिए प्रोफेशनल चुनें।'
+          : 'All details are complete. Select a professional to continue booking.'
 
     await speakText(ending)
 
-    setVoiceMessage(
-      `${total} professionals found. You can say Next, Repeat, or Stop.`
-    )
+    setVoiceMessage('Announcements completed.')
   }
 
-  // ---------------------------------------
   // FILTER PROFESSIONALS
-  // ---------------------------------------
-
   const filteredProviders = useMemo(() => {
     const normalizedService = service.trim().toLowerCase()
     const normalizedLocation = location.trim().toLowerCase()
@@ -489,17 +405,17 @@ function SearchResults() {
     return result
   }, [providers, service, location, name, sortBy])
 
-  // IMPORTANT: This effect must be AFTER filteredProviders is declared.
+  // AUTOMATIC ANNOUNCEMENT AFTER VOICE SEARCH
   useEffect(() => {
-    if (!loading && !error && announceResultsRef.current) {
-      announceResultsRef.current = false
+    if (loading || error || !announceResultsRef.current) return
 
-      const timer = setTimeout(() => {
-        announceProfessionals(filteredProviders)
-      }, 500)
+    announceResultsRef.current = false
 
-      return () => clearTimeout(timer)
-    }
+    const timer = setTimeout(() => {
+      announceProfessionals(filteredProviders)
+    }, 1000)
+
+    return () => clearTimeout(timer)
   }, [loading, error, filteredProviders])
 
   // PROCESS VOICE TRANSCRIPT
@@ -509,23 +425,21 @@ function SearchResults() {
     // NEXT COMMAND
     if (
       /\b(next|next professional)\b/i.test(spokenText) ||
-      spokenText.includes('నెక్స్ట్') ||
-      spokenText.includes('తర్వాత') ||
       spokenText.includes('अगला')
     ) {
       const index = voiceIndexRef.current
       const results = voiceResultsRef.current
 
       if (index < results.length) {
-        speakText(getProviderSpeech(results[index], index))
+        const nextMessage = getProviderSpeech(results[index], index)
+
         voiceIndexRef.current = index + 1
+        speakText(nextMessage)
       } else {
         const message =
-          voiceLanguage === 'te-IN'
-            ? 'ఇంకా ప్రొఫెషనల్స్ లేరు.'
-            : voiceLanguage === 'hi-IN'
-              ? 'और कोई प्रोफेशनल उपलब्ध नहीं है।'
-              : 'There are no more professionals.'
+          voiceLanguage === 'hi-IN'
+            ? 'और कोई प्रोफेशनल उपलब्ध नहीं है।'
+            : 'There are no more professionals.'
 
         speakText(message)
       }
@@ -536,8 +450,6 @@ function SearchResults() {
     // REPEAT COMMAND
     if (
       /\brepeat\b/i.test(spokenText) ||
-      spokenText.includes('మళ్ళీ') ||
-      spokenText.includes('మళ్లీ') ||
       spokenText.includes('दोबारा')
     ) {
       if (lastSpokenTextRef.current) {
@@ -550,8 +462,6 @@ function SearchResults() {
     // STOP COMMAND
     if (
       /\bstop\b/i.test(spokenText) ||
-      spokenText.includes('ఆపు') ||
-      spokenText.includes('ఆపండి') ||
       spokenText.includes('रुको')
     ) {
       stopSpeaking()
@@ -559,10 +469,9 @@ function SearchResults() {
       return { command: true }
     }
 
-    // OPEN FIRST PROFESSIONAL
+    // BOOK FIRST PROFESSIONAL
     if (
       spokenText.includes('book first') ||
-      spokenText.includes('మొదటి ప్రొఫెషనల్') ||
       spokenText.includes('पहला प्रोफेशनल')
     ) {
       const firstProvider = voiceResultsRef.current[0]
@@ -652,6 +561,218 @@ function SearchResults() {
     }
   }
 
+  // PARSE LANGUAGE CHOICE
+  const parseLanguageChoice = (transcript) => {
+    const text = String(transcript || '').toLowerCase().trim()
+
+    // ENGLISH
+    if (
+      text.includes('english') ||
+      /\b(one|1)\b/.test(text) ||
+      text.includes('अंग्रेजी') ||
+      text.includes('अंग्रेज़ी') ||
+      text.includes('एक')
+    ) {
+      return 'en-IN'
+    }
+
+    // HINDI
+    if (
+      text.includes('hindi') ||
+      text.includes('हिंदी') ||
+      text.includes('हिन्दी') ||
+      text.includes('दो') ||
+      /\b(two|2)\b/.test(text)
+    ) {
+      return 'hi-IN'
+    }
+
+    return ''
+  }
+
+  // START LANGUAGE RECOGNITION ATTEMPT
+  const startLanguageRecognitionAttempt = () => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition
+
+    if (!SpeechRecognition || !languageSelectionActiveRef.current) {
+      return
+    }
+
+    const attempts = languageAttemptsRef.current
+    const attemptIndex = languageAttemptIndexRef.current
+
+    if (attemptIndex >= attempts.length) {
+      languageSelectionActiveRef.current = false
+
+      setIsListening(false)
+      setIsSelectingLanguage(false)
+
+      setVoiceMessage(
+        'I could not understand your choice. Please use the language dropdown and try again.'
+      )
+
+      return
+    }
+
+    const recognitionLanguage = attempts[attemptIndex]
+
+    try {
+      const recognition = new SpeechRecognition()
+
+      recognition.lang = recognitionLanguage
+      recognition.continuous = false
+      recognition.interimResults = false
+      recognition.maxAlternatives = 5
+
+      recognition.onstart = () => {
+        setIsListening(true)
+        setIsSelectingLanguage(true)
+
+        const messages = {
+          'en-IN': 'Listening. Say one for English or two for Hindi.',
+          'hi-IN': 'अपनी भाषा चुनें। एक या दो बोलें।'
+        }
+
+        setVoiceMessage(messages[recognitionLanguage])
+      }
+
+      recognition.onresult = (event) => {
+        const alternatives = Array.from(event.results[0])
+
+        console.log(
+          'Language choice alternatives:',
+          alternatives.map(item => item.transcript)
+        )
+
+        let selectedLanguage = ''
+
+        for (const alternative of alternatives) {
+          selectedLanguage = parseLanguageChoice(alternative.transcript)
+
+          if (selectedLanguage) break
+        }
+
+        if (selectedLanguage) {
+          languageSelectedRef.current = true
+          languageSelectionActiveRef.current = false
+
+          setVoiceLanguage(selectedLanguage)
+
+          const confirmation = {
+            'en-IN': 'English language selected.',
+            'hi-IN': 'हिंदी भाषा चुनी गई है।'
+          }
+
+          setVoiceMessage(confirmation[selectedLanguage])
+
+          console.log('Selected voice language:', selectedLanguage)
+        } else {
+          setVoiceMessage(
+            'I could not understand. Please repeat your choice.'
+          )
+        }
+      }
+
+      recognition.onerror = (event) => {
+        console.error('Language selection error:', event.error)
+
+        if (event.error === 'not-allowed') {
+          languageSelectionActiveRef.current = false
+
+          setIsListening(false)
+          setIsSelectingLanguage(false)
+
+          setVoiceMessage('Please allow microphone permission.')
+        }
+      }
+
+      recognition.onend = () => {
+        setIsListening(false)
+
+        if (
+          languageSelectionActiveRef.current &&
+          !languageSelectedRef.current
+        ) {
+          languageAttemptIndexRef.current += 1
+
+          setTimeout(() => {
+            startLanguageRecognitionAttempt()
+          }, 500)
+        } else {
+          setIsSelectingLanguage(false)
+        }
+      }
+
+      recognitionRef.current = recognition
+      recognition.start()
+    } catch (err) {
+      console.error('Language recognition error:', err)
+
+      languageAttemptIndexRef.current += 1
+
+      setTimeout(() => {
+        startLanguageRecognitionAttempt()
+      }, 500)
+    }
+  }
+
+  // SELECT LANGUAGE USING VOICE
+  const selectLanguageByVoice = () => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition
+
+    if (!SpeechRecognition) {
+      setVoiceMessage(
+        'Voice recognition is not supported. Please use Google Chrome.'
+      )
+      return
+    }
+
+    if (isListening || isSpeaking) {
+      setVoiceMessage('Please finish the current voice operation first.')
+      return
+    }
+
+    stopSpeaking()
+
+    recognitionRef.current?.stop()
+
+    languageAttemptsRef.current = ['en-IN', 'hi-IN']
+    languageAttemptIndexRef.current = 0
+    languageSelectedRef.current = false
+    languageSelectionActiveRef.current = true
+
+    setIsSelectingLanguage(true)
+
+    setVoiceMessage(
+      'Choose your language: 1 for English or 2 for Hindi.'
+    )
+
+    const prompt =
+      'Choose your language. Say one for English or two for Hindi.'
+
+    const startRecognition = () => {
+      startLanguageRecognitionAttempt()
+    }
+
+    if (window.speechSynthesis) {
+      const utterance = new SpeechSynthesisUtterance(prompt)
+
+      utterance.lang = 'en-IN'
+      utterance.rate = 0.9
+
+      utterance.onend = startRecognition
+      utterance.onerror = startRecognition
+
+      window.speechSynthesis.speak(utterance)
+    } else {
+      startRecognition()
+    }
+  }
+
   // START VOICE SEARCH
   const startVoiceSearch = () => {
     const SpeechRecognition =
@@ -662,6 +783,11 @@ function SearchResults() {
       setVoiceMessage(
         'Voice recognition is not supported. Please use Google Chrome.'
       )
+      return
+    }
+
+    if (isSelectingLanguage) {
+      setVoiceMessage('Please finish selecting your language first.')
       return
     }
 
@@ -684,20 +810,17 @@ function SearchResults() {
       recognition.onstart = () => {
         setIsListening(true)
 
-        const message =
-          voiceLanguage === 'te-IN'
-            ? 'వింటున్నాను. మీకు ఏ సేవ కావాలో చెప్పండి.'
-            : voiceLanguage === 'hi-IN'
-              ? 'मैं सुन रहा हूँ। कृपया अपनी सेवा और स्थान बताएं।'
-              : 'Listening. Please tell me the service and location.'
+        const messages = {
+          'hi-IN': 'मैं सुन रहा हूँ। कृपया अपनी सेवा और स्थान बताएं।',
+          'en-IN': 'Listening. Please tell me the service and location.'
+        }
 
-        setVoiceMessage(message)
+        setVoiceMessage(messages[voiceLanguage])
       }
 
       recognition.onresult = (event) => {
         const alternatives = Array.from(event.results[0])
 
-        // Prefer an alternative containing a known service or location.
         const transcript =
           alternatives.find(item => {
             const text = item.transcript.toLowerCase()
@@ -729,7 +852,6 @@ function SearchResults() {
 
         if (result.command) return
 
-        // AUTOMATIC SEARCH
         const params = new URLSearchParams()
 
         if (result.detectedService) {
@@ -794,18 +916,12 @@ function SearchResults() {
   // CLEAN UP WHEN LEAVING
   useEffect(() => {
     return () => {
+      languageSelectionActiveRef.current = false
+
       recognitionRef.current?.stop()
 
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel()
-      }
-
-      if (audioRef.current) {
-        audioRef.current.pause()
-      }
-
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current)
       }
     }
   }, [])
@@ -830,9 +946,12 @@ function SearchResults() {
       params.set('name', searchName.trim())
     }
 
+    announceResultsRef.current = false
+
     navigate(`/search?${params.toString()}`)
   }
 
+  // CLEAR SEARCH
   const clearSearch = () => {
     stopSpeaking()
 
@@ -1129,9 +1248,14 @@ function SearchResults() {
           transition: all .25s ease;
         }
 
-        .sc-voice-button:hover {
+        .sc-voice-button:hover:not(:disabled) {
           transform: translateY(-2px);
           box-shadow: 0 7px 17px rgba(79,70,229,.22);
+        }
+
+        .sc-voice-button:disabled {
+          opacity: .65;
+          cursor: not-allowed;
         }
 
         .sc-voice-button.listening {
@@ -1146,6 +1270,17 @@ function SearchResults() {
         .sc-voice-button:focus-visible {
           outline: 3px solid #a5b4fc;
           outline-offset: 3px;
+        }
+
+        .sc-language-voice-button {
+          background: white;
+          color: #5145cd;
+          border: 1px solid #c7d2fe;
+        }
+
+        .sc-language-voice-button:hover:not(:disabled) {
+          background: #eeefff;
+          box-shadow: 0 7px 17px rgba(79,70,229,.10);
         }
 
         @keyframes scVoicePulse {
@@ -1401,7 +1536,7 @@ function SearchResults() {
                       </div>
 
                       <div className="sc-voice-description">
-                        Speak in Telugu, English or Hindi.
+                        Speak in English or Hindi.
                         Professionals will be announced aloud.
                       </div>
                     </div>
@@ -1412,13 +1547,15 @@ function SearchResults() {
                   <select
                     className="sc-voice-language w-100"
                     value={voiceLanguage}
-                    onChange={e => setVoiceLanguage(e.target.value)}
+                    onChange={e => {
+                      stopSpeaking()
+                      setVoiceLanguage(e.target.value)
+                    }}
                     disabled={isListening || isSpeaking}
                     aria-label="Voice search language"
                   >
-                    <option value="en-IN">English</option>
-                    <option value="te-IN">తెలుగు (Telugu)</option>
-                    <option value="hi-IN">हिन्दी (Hindi)</option>
+                    <option value="en-IN">1 - English</option>
+                    <option value="hi-IN">2 - हिन्दी (Hindi)</option>
                   </select>
                 </div>
 
@@ -1426,23 +1563,44 @@ function SearchResults() {
                   <button
                     type="button"
                     className={`sc-voice-button ${
-                      isListening ? 'listening' : ''
+                      isListening && !isSelectingLanguage ? 'listening' : ''
                     }`}
                     onClick={startVoiceSearch}
                     aria-label={
                       isListening ? 'Stop listening' : 'Start voice search'
                     }
+                    disabled={isSelectingLanguage}
                   >
                     <i
                       className={`bi ${
-                        isListening
+                        isListening && !isSelectingLanguage
                           ? 'bi-stop-circle-fill'
                           : 'bi-mic-fill'
                       }`}
                     ></i>
 
-                    {isListening ? 'Stop Listening' : 'Start Voice Search'}
+                    {isListening && !isSelectingLanguage
+                      ? 'Stop Listening'
+                      : 'Start Voice Search'}
                   </button>
+                </div>
+
+                <div className="col-12">
+                  <button
+                    type="button"
+                    className="sc-voice-button sc-language-voice-button"
+                    onClick={selectLanguageByVoice}
+                    disabled={isListening || isSpeaking}
+                  >
+                    <i className="bi bi-translate"></i>
+                    Select Language by Voice
+                  </button>
+
+                  <div className="sc-voice-description mt-2">
+                    Say <strong>1</strong> for English or
+                    <strong> 2</strong> for Hindi.
+                    You can also say the language name.
+                  </div>
                 </div>
               </div>
 
@@ -1460,11 +1618,13 @@ function SearchResults() {
               <div className="sc-voice-status">
                 <i className="bi bi-volume-up-fill"></i>
 
-                {isListening
-                  ? 'Listening to your voice...'
-                  : isSpeaking
-                    ? 'Assistant is speaking...'
-                    : 'Voice commands: Next, Repeat, Stop, Book first professional.'}
+                {isSelectingLanguage
+                  ? 'Selecting your language...'
+                  : isListening
+                    ? 'Listening to your voice...'
+                    : isSpeaking
+                      ? 'Assistant is speaking...'
+                      : 'Voice commands: Next, Repeat, Stop, Book first professional.'}
               </div>
             </div>
 
