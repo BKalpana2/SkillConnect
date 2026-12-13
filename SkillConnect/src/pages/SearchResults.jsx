@@ -34,6 +34,12 @@ function SearchResults() {
   const voiceIndexRef = useRef(0)
   const lastSpokenTextRef = useRef('')
   const speechCancelledRef = useRef(false)
+  const commandModeRef = useRef(false)
+  const commandRestartTimerRef = useRef(null)
+  const speechActiveRef = useRef(false)
+
+    // Automatically start voice search after redirecting from Home
+  const autoVoiceStartedRef = useRef(false)
 
   const languageSelectionActiveRef = useRef(false)
   const languageSelectedRef = useRef(false)
@@ -51,13 +57,21 @@ function SearchResults() {
     'Gardening'
   ]
 
-  const categoryMapping = {
-    electrical: 'electrician',
-    plumbing: 'plumber',
-    carpentry: 'carpenter',
-    'home cleaning': 'cleaning',
-    'ac repair': 'ac',
-    'appliance repair': 'appliance'
+  // Match service-card names with the category names stored in db.json.
+  const categoryAliases = {
+    electrical: ['electrical', 'electrician', 'electric'],
+    plumbing: ['plumbing', 'plumber'],
+    carpentry: ['carpentry', 'carpenter'],
+    'home cleaning': ['home cleaning', 'cleaning', 'cleaner'],
+    'ac repair': ['ac repair', 'ac', 'air conditioner', 'air conditioning'],
+    painting: ['painting', 'painter'],
+    'appliance repair': [
+      'appliance repair',
+      'appliance',
+      'washing machine',
+      'refrigerator'
+    ],
+    gardening: ['gardening', 'gardener', 'garden']
   }
 
   const voiceServices = [
@@ -190,6 +204,7 @@ function SearchResults() {
 
     lastSpokenTextRef.current = text
     setIsSpeaking(true)
+    speechActiveRef.current = true
 
     return new Promise(resolve => {
       const utterance = new SpeechSynthesisUtterance(text)
@@ -205,6 +220,11 @@ function SearchResults() {
       utterance.onend = () => {
         if (isCurrentRequest()) {
           setIsSpeaking(false)
+          speechActiveRef.current = false
+          if (commandModeRef.current) {
+            clearTimeout(commandRestartTimerRef.current)
+            commandRestartTimerRef.current = setTimeout(startCommandListening, 350)
+          }
         }
 
         resolve()
@@ -215,7 +235,12 @@ function SearchResults() {
 
         if (isCurrentRequest()) {
           setIsSpeaking(false)
+          speechActiveRef.current = false
           setVoiceMessage('Unable to speak this message.')
+          if (commandModeRef.current) {
+            clearTimeout(commandRestartTimerRef.current)
+            commandRestartTimerRef.current = setTimeout(startCommandListening, 350)
+          }
         }
 
         resolve()
@@ -223,6 +248,86 @@ function SearchResults() {
 
       window.speechSynthesis.speak(utterance)
     })
+  }
+
+  // LISTEN FOR VOICE COMMANDS AFTER READING THE RESULTS
+  const startCommandListening = () => {
+    if (!commandModeRef.current || speechActiveRef.current) return
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition
+
+    if (!SpeechRecognition) return
+
+    try {
+      const recognition = new SpeechRecognition()
+      recognition.lang = voiceLanguage
+      recognition.continuous = false
+      recognition.interimResults = false
+      recognition.maxAlternatives = 5
+
+      recognition.onstart = () => {
+        setIsListening(true)
+        setVoiceMessage(
+          voiceLanguage === 'hi-IN'
+            ? 'आदेश सुन रहा हूँ। अगला, दोबारा, या बुक करो कहें।'
+            : 'Listening for commands. Say Next, Repeat, or Book first.'
+        )
+      }
+
+      recognition.onresult = (event) => {
+        const alternatives = Array.from(event.results[0] || [])
+        let handled = false
+
+        for (const alternative of alternatives) {
+          const result = processVoiceTranscript(alternative.transcript)
+          if (result.command) {
+            handled = true
+            break
+          }
+        }
+
+        if (!handled) {
+          setVoiceMessage(
+            voiceLanguage === 'hi-IN'
+              ? 'कृपया अगला, दोबारा, या बुक करो कहें।'
+              : 'Please say Next, Repeat, or Book first.'
+          )
+        }
+      }
+
+      recognition.onerror = (event) => {
+        console.error('Voice command recognition error:', event.error)
+        if (event.error === 'not-allowed') {
+          commandModeRef.current = false
+          setVoiceMessage('Please allow microphone permission for voice commands.')
+        }
+      }
+
+      recognition.onend = () => {
+        setIsListening(false)
+        if (commandModeRef.current && !speechActiveRef.current) {
+          clearTimeout(commandRestartTimerRef.current)
+          commandRestartTimerRef.current = setTimeout(startCommandListening, 500)
+        }
+      }
+
+      recognitionRef.current = recognition
+      recognition.start()
+    } catch (err) {
+      console.error('Unable to start voice command listening:', err)
+      if (commandModeRef.current) {
+        clearTimeout(commandRestartTimerRef.current)
+        commandRestartTimerRef.current = setTimeout(startCommandListening, 1000)
+      }
+    }
+  }
+
+  const stopCommandListening = () => {
+    commandModeRef.current = false
+    clearTimeout(commandRestartTimerRef.current)
+    recognitionRef.current?.stop()
+    setIsListening(false)
   }
 
   // PROFESSIONAL DETAILS FOR VOICE
@@ -339,17 +444,21 @@ function SearchResults() {
     }
 
     const ending =
-      total > 3
-        ? voiceLanguage === 'hi-IN'
-          ? 'अगले प्रोफेशनल के लिए नेक्स्ट कहें।'
-          : 'Say Next to hear more professionals.'
-        : voiceLanguage === 'hi-IN'
-          ? 'सभी विवरण पूरे हुए। बुकिंग के लिए प्रोफेशनल चुनें।'
-          : 'All details are complete. Select a professional to continue booking.'
+      voiceLanguage === 'hi-IN'
+        ? 'विवरण पूरे हुए। और प्रोफेशनल सुनने के लिए अगला कहें। दोबारा सुनने के लिए दोबारा कहें। पहले प्रोफेशनल को बुक करने के लिए बुक करो कहें।'
+        : 'That is the list so far. Say Next for more professionals, Repeat to hear the last details again, or Book first to open the first professional.'
 
     await speakText(ending)
 
-    setVoiceMessage('Announcements completed.')
+    if (!speechCancelledRef.current) {
+      commandModeRef.current = true
+      setVoiceMessage(
+        voiceLanguage === 'hi-IN'
+          ? 'अब बोलें: अगला, दोबारा, या पहले प्रोफेशनल को बुक करो।'
+          : 'Now say: Next, Repeat, or Book first.'
+      )
+      startCommandListening()
+    }
   }
 
   // FILTER PROFESSIONALS
@@ -358,8 +467,8 @@ function SearchResults() {
     const normalizedLocation = location.trim().toLowerCase()
     const normalizedName = name.trim().toLowerCase()
 
-    const searchCategory =
-      categoryMapping[normalizedService] || normalizedService
+    const serviceAliases =
+      categoryAliases[normalizedService] || [normalizedService]
 
     let result = providers.filter(provider => {
       const providerCategory = String(provider.category || '')
@@ -374,10 +483,12 @@ function SearchResults() {
         .trim()
         .toLowerCase()
 
+      // If no service is selected, include every service category.
       const matchesService =
-        !searchCategory ||
-        providerCategory.includes(searchCategory) ||
-        searchCategory.includes(providerCategory)
+        !normalizedService ||
+        serviceAliases.some(alias =>
+          providerCategory.includes(alias) || alias.includes(providerCategory)
+        )
 
       const matchesLocation =
         !normalizedLocation ||
@@ -425,7 +536,9 @@ function SearchResults() {
     // NEXT COMMAND
     if (
       /\b(next|next professional)\b/i.test(spokenText) ||
-      spokenText.includes('अगला')
+      spokenText.includes('अगला') ||
+      spokenText.includes('अगली') ||
+      spokenText.includes('नेक्स्ट')
     ) {
       const index = voiceIndexRef.current
       const results = voiceResultsRef.current
@@ -450,7 +563,9 @@ function SearchResults() {
     // REPEAT COMMAND
     if (
       /\brepeat\b/i.test(spokenText) ||
-      spokenText.includes('दोबारा')
+      spokenText.includes('दोबारा') ||
+      spokenText.includes('फिर से') ||
+      spokenText.includes('फिर बताओ')
     ) {
       if (lastSpokenTextRef.current) {
         speakText(lastSpokenTextRef.current)
@@ -462,8 +577,11 @@ function SearchResults() {
     // STOP COMMAND
     if (
       /\bstop\b/i.test(spokenText) ||
-      spokenText.includes('रुको')
+      spokenText.includes('रुको') ||
+      spokenText.includes('रुक जाओ') ||
+      spokenText.includes('बंद करो')
     ) {
+      stopCommandListening()
       stopSpeaking()
       setVoiceMessage('Voice announcement stopped.')
       return { command: true }
@@ -472,11 +590,18 @@ function SearchResults() {
     // BOOK FIRST PROFESSIONAL
     if (
       spokenText.includes('book first') ||
-      spokenText.includes('पहला प्रोफेशनल')
+      spokenText.includes('book the first') ||
+      (spokenText.includes('book') && spokenText.includes('professional')) ||
+      spokenText.includes('पहला प्रोफेशनल') ||
+      spokenText.includes('पहले प्रोफेशनल') ||
+      spokenText.includes('प्रोफेशनल को बुक') ||
+      spokenText.includes('बुक करो') ||
+      spokenText.includes('बुक कर')
     ) {
       const firstProvider = voiceResultsRef.current[0]
 
       if (firstProvider?.id) {
+        stopCommandListening()
         stopSpeaking()
         navigate(`/provider/${firstProvider.id}`)
       } else {
@@ -792,12 +917,14 @@ function SearchResults() {
     }
 
     if (isListening) {
+      commandModeRef.current = false
       recognitionRef.current?.stop()
       setIsListening(false)
       return
     }
 
     try {
+      stopCommandListening()
       stopSpeaking()
 
       const recognition = new SpeechRecognition()
@@ -917,6 +1044,8 @@ function SearchResults() {
   useEffect(() => {
     return () => {
       languageSelectionActiveRef.current = false
+      commandModeRef.current = false
+      clearTimeout(commandRestartTimerRef.current)
 
       recognitionRef.current?.stop()
 
@@ -930,6 +1059,7 @@ function SearchResults() {
   const handleSearch = (e) => {
     e.preventDefault()
 
+    stopCommandListening()
     stopSpeaking()
 
     const params = new URLSearchParams()
@@ -953,6 +1083,7 @@ function SearchResults() {
 
   // CLEAR SEARCH
   const clearSearch = () => {
+    stopCommandListening()
     stopSpeaking()
 
     setSearchName('')
@@ -1746,3 +1877,4 @@ function SearchResults() {
 }
 
 export default SearchResults
+

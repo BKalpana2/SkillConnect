@@ -3,7 +3,6 @@ import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
 import ServiceCategories from './components/ServiceCategories'
-import TopProfessionals from './components/TopProfessionals'
 import HowItWorks from './components/HowItWorks'
 import WhyChooseUs from './components/WhyChooseUs'
 import Footer from './components/Footer'
@@ -25,13 +24,11 @@ import SearchResults from './pages/SearchResults'
 import ProviderDashboard from './pages/ProviderDashboard'
 
 function App() {
-
   return (
     <>
       <Navbar />
 
       <Routes>
-
         {/* Public Routes */}
 
         <Route
@@ -40,7 +37,6 @@ function App() {
             <>
               <Home />
               <ServiceCategories />
-              <TopProfessionals />
               <HowItWorks />
               <WhyChooseUs />
             </>
@@ -53,19 +49,19 @@ function App() {
         />
 
         <Route
-  path="/search"
-  element={<SearchResults />}
-/>
-
-      <Route
-  path="/about"
-  element={<About />}
-/>
+          path="/search"
+          element={<SearchResults />}
+        />
 
         <Route
-  path="/contact"
-  element={<Contact />}
-/>
+          path="/about"
+          element={<About />}
+        />
+
+        <Route
+          path="/contact"
+          element={<Contact />}
+        />
 
         <Route
           path="/provider/:id"
@@ -140,14 +136,13 @@ function App() {
         />
 
         <Route
-  path="/provider-dashboard"
-  element={
-    <ProtectedRoute>
-      <ProviderDashboard />
-    </ProtectedRoute>
-  }
-/>
-
+          path="/provider-dashboard"
+          element={
+            <ProtectedRoute>
+              <ProviderDashboard />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
 
       <Footer />
