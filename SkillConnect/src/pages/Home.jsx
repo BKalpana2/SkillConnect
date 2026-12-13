@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import heroImage from '../assets/skillconnect-hero.png'
@@ -40,7 +39,6 @@ function Home() {
           background: linear-gradient(110deg, #f8fbff, #eaf3ff);
         }
 
-        /* Hero image */
         .sc-home .hero-bg {
           position: absolute;
           top: 0;
@@ -52,7 +50,6 @@ function Home() {
           z-index: -2;
         }
 
-        /* Soft blend between text and image */
         .sc-home::before {
           content: '';
           position: absolute;
@@ -93,18 +90,18 @@ function Home() {
           margin-bottom: 20px;
         }
 
-       .sc-home .hero-title {
-  color: #10234b;
-  font-size: clamp(2.2rem, 3.5vw, 3.4rem);
-  font-weight: 850;
-  line-height: 1.12;
-  letter-spacing: -1.5px;
-  margin: 0 0 15px;
-}
+        .sc-home .hero-title {
+          color: #10234b;
+          font-size: clamp(2.2rem, 3.5vw, 3.4rem);
+          font-weight: 650;
+          line-height: 1.12;
+          letter-spacing: -1.5px;
+          margin: 0 0 15px;
+        }
 
-.sc-home .hero-title span {
-  color: #1765e9;
-}
+        .sc-home .hero-title span {
+          color: #1765e9;
+        }
 
         .sc-home .hero-description {
           max-width: 590px;
@@ -114,7 +111,6 @@ function Home() {
           margin-bottom: 20px;
         }
 
-        /* Search form */
         .sc-home .search-panel {
           max-width: 680px;
           padding: 8px;
@@ -155,7 +151,6 @@ function Home() {
           background: #084dbf;
         }
 
-        /* Voice search */
         .sc-home .voice-row {
           margin-top: 13px;
         }
@@ -178,7 +173,6 @@ function Home() {
           color: white;
         }
 
-        /* Popular services */
         .sc-home .popular {
           display: flex;
           align-items: center;
@@ -209,7 +203,6 @@ function Home() {
           border-color: #1765e9;
         }
 
-        /* Explore button */
         .sc-home .explore-btn {
           display: inline-flex;
           align-items: center;
@@ -230,7 +223,6 @@ function Home() {
           box-shadow: 0 12px 24px rgba(23,101,233,.3);
         }
 
-        /* Tablet */
         @media(max-width:991px) {
           .sc-home {
             min-height: auto;
@@ -253,31 +245,30 @@ function Home() {
           }
         }
 
-   /* Mobile */
-@media(max-width:575px) {
-  .sc-home .hero-content {
-    padding: 20px 0;
-  }
+        @media(max-width:575px) {
+          .sc-home .hero-content {
+            padding: 20px 0;
+          }
 
-  .sc-home .hero-title {
-    font-size: 2.1rem;
-    line-height: 1.12;
-    letter-spacing: -1px;
-  }
+          .sc-home .hero-title {
+            font-size: 2.1rem;
+            line-height: 1.12;
+            letter-spacing: -1px;
+          }
 
-  .sc-home .hero-description {
-    font-size: 14px;
-  }
+          .sc-home .hero-description {
+            font-size: 14px;
+          }
 
-  .sc-home .search-panel {
-    padding: 10px;
-  }
+          .sc-home .search-panel {
+            padding: 10px;
+          }
 
-  .sc-home .explore-btn {
-    width: 100%;
-    justify-content: center;
-  }
-}
+          .sc-home .explore-btn {
+            width: 100%;
+            justify-content: center;
+          }
+        }
       `}</style>
 
       <img
@@ -291,11 +282,10 @@ function Home() {
           <div className="col-lg-7">
             <div className="hero-copy">
 
-
               <h1 className="hero-title">
                 Your Home, <span>Our Care.</span>
                 <br />
-                Trusted Experts for Every Need.
+                Trusted Experts for<br /> Every Need.
               </h1>
 
               <p className="hero-description">
@@ -367,22 +357,26 @@ function Home() {
                   <button
                     key={item}
                     type="button"
-                    onClick={() => search(item, '')}
+                    onClick={() =>
+                      navigate(
+                        `/search?service=${encodeURIComponent(item)}&view=cards`
+                      )
+                    }
                   >
                     {item}
                   </button>
                 ))}
               </div>
 
-              <button
-                type="button"
-                className="explore-btn"
-                onClick={() => navigate('/search?service=&location=')}
-              >
-                <i className="bi bi-people-fill"></i>
-                Explore All Professionals
-                <i className="bi bi-arrow-right"></i>
-              </button>
+             <button
+  type="button"
+  className="explore-btn"
+  onClick={() => navigate('/search?view=cards')}
+>
+  <i className="bi bi-people-fill"></i>
+  Explore All Professionals
+  <i className="bi bi-arrow-right"></i>
+</button>
 
             </div>
           </div>

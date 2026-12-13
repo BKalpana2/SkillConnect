@@ -10,6 +10,8 @@ function SearchResults() {
   const service = searchParams.get('service') || ''
   const location = searchParams.get('location') || ''
   const name = searchParams.get('name') || ''
+  const viewOnlyCards = searchParams.get('view') === 'cards'
+  const voiceMode = searchParams.get('voice') === 'true'
 
   const [providers, setProviders] = useState([])
   const [loading, setLoading] = useState(true)
@@ -37,9 +39,6 @@ function SearchResults() {
   const commandModeRef = useRef(false)
   const commandRestartTimerRef = useRef(null)
   const speechActiveRef = useRef(false)
-
-    // Automatically start voice search after redirecting from Home
-  const autoVoiceStartedRef = useRef(false)
 
   const languageSelectionActiveRef = useRef(false)
   const languageSelectedRef = useRef(false)
@@ -1324,6 +1323,36 @@ function SearchResults() {
           border-radius: 15px;
           background: linear-gradient(110deg, #f8faff, #f5f3ff);
         }
+          /* VOICE SEARCH PAGE DESIGN */
+.sc-search-panel.voice-mode .sc-voice-panel {
+  margin-top: 0;
+  padding: 35px;
+  border-radius: 20px;
+  border: 1px solid #dcdfff;
+  background: linear-gradient(135deg, #f5f6ff, #f3edff);
+  text-align: center;
+}
+
+.sc-search-panel.voice-mode .sc-voice-icon {
+  width: 70px;
+  height: 70px;
+  margin: 0 auto 15px;
+  font-size: 30px;
+  border-radius: 50%;
+}
+
+.sc-search-panel.voice-mode .sc-voice-panel .row {
+  justify-content: center;
+}
+
+.sc-search-panel.voice-mode .sc-voice-button {
+  min-height: 55px;
+  max-width: 300px;
+}
+
+.sc-search-panel.voice-mode .sc-voice-language {
+  max-width: 300px;
+}
 
         .sc-voice-icon {
           width: 48px;
@@ -1538,9 +1567,41 @@ function SearchResults() {
             width: 100%;
           }
         }
+          /* SEPARATE SEARCH MODES */
+
+/* Normal search: hide voice assistant */
+.sc-search-panel.normal-mode .sc-voice-panel {
+  display: none;
+}
+
+/* Voice search: hide normal search heading and quick categories */
+.sc-search-panel.voice-mode > .d-flex.justify-content-between {
+  display: none !important;
+}
+
+.sc-search-panel.voice-mode .sc-quick-categories {
+  display: none;
+}
+
+/* Give voice search more space */
+.sc-search-panel.voice-mode {
+  max-width: 750px;
+  margin: auto;
+}
+          /* CARDS ONLY VIEW */
+.sc-search-page.sc-cards-only .sc-search-hero,
+.sc-search-page.sc-cards-only .sc-search-panel,
+.sc-search-page.sc-cards-only .sc-results-toolbar {
+  display: none;
+}
+
+.sc-search-page.sc-cards-only .sc-search-wrapper {
+  margin-top: 0;
+  padding-top: 35px;
+}
       `}</style>
 
-      <section className="sc-search-page">
+     <section className={`sc-search-page ${viewOnlyCards ? 'sc-cards-only' : ''}`}>
         <div className="sc-search-hero">
           <div className="container text-center sc-search-hero-content">
             <span className="sc-search-eyebrow">
@@ -1561,7 +1622,7 @@ function SearchResults() {
         </div>
 
         <div className="container sc-search-wrapper">
-          <div className="sc-search-panel">
+         <div className={`sc-search-panel ${voiceMode ? 'voice-mode' : 'normal-mode'}`}>
             <div className="d-flex justify-content-between align-items-start mb-4">
               <div>
                 <h5 className="sc-search-panel-title mb-1">
@@ -1584,7 +1645,11 @@ function SearchResults() {
               </button>
             </div>
 
-            <form onSubmit={handleSearch}>
+           <form
+  onSubmit={handleSearch}
+  style={{ display: voiceMode ? 'none' : 'block' }}
+>
+
               <div className="row g-3 align-items-end">
                 <div className="col-lg-4 col-md-6">
                   <label className="sc-search-label">
