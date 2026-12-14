@@ -62,240 +62,115 @@ function Contact() {
   }
 
   return (
-    <div className="contact-page">
+    <div className="ss-contact">
 
-      {/* HERO SECTION */}
+    <section className="ss-contact-section">
 
-      <section className="contact-hero py-5">
-        <div className="container py-5 text-center">
+  <div className="container ss-contact-container">
 
-          <span className="contact-badge">
-            <i className="bi bi-envelope me-2"></i>
-            GET IN TOUCH
-          </span>
+    {/* SECTION HEADING */}
+    <div className="ss-contact-heading text-center">
 
-          <h1 className="mt-4">
-            Contact <span>SkillConnect</span>
-          </h1>
+      <span className="ss-contact-label">
+        CONTACT US
+      </span>
 
-          <p>
-            Have questions or need assistance?
-            We'd love to hear from you.
-            Let's connect!
+      <h2>
+        Let's Start a <span>Conversation.</span>
+      </h2>
+
+      <p>
+        Have a question or need assistance? Reach out to us.
+        We're always happy to help.
+      </p>
+
+    </div>
+
+
+    <div className="row g-4 align-items-stretch">
+
+      {/* CONTACT INFORMATION */}
+      <div className="col-lg-5">
+
+        <div className="ss-contact-info-panel">
+
+          <h3>Get in Touch</h3>
+
+          <p className="ss-contact-info-description">
+            Whether you're looking for a service or want to
+            showcase your professional skills, we're here to help.
           </p>
 
-        </div>
-      </section>
 
-      {/* CONTACT INFORMATION & FORM */}
+          <div className="ss-contact-info-card">
 
-      <section className="contact-content py-5">
-
-        <div className="container py-4">
-
-          <div className="row g-5">
-
-            {/* CONTACT INFORMATION */}
-
-            <div className="col-lg-5">
-
-              <span className="contact-label">
-                CONTACT INFORMATION
-              </span>
-
-              <h2 className="mt-3">
-                Let's Start a Conversation
-              </h2>
-
-              <p className="text-secondary mt-3">
-                Whether you are a customer looking for services
-                or a professional interested in joining our
-                platform, feel free to reach out to us.
-              </p>
-
-              <div className="contact-info-item mt-4">
-
-                <div className="contact-info-icon">
-                  <i className="bi bi-envelope"></i>
-                </div>
-
-                <div>
-                  <h5>Email Us</h5>
-                  <p>support@skillconnect.com</p>
-                </div>
-
-              </div>
-
-              <div className="contact-info-item">
-
-                <div className="contact-info-icon">
-                  <i className="bi bi-telephone"></i>
-                </div>
-
-                <div>
-                  <h5>Call Us</h5>
-                  <p>Contact our support team</p>
-                </div>
-
-              </div>
-
-              <div className="contact-info-item">
-
-                <div className="contact-info-icon">
-                  <i className="bi bi-clock"></i>
-                </div>
-
-                <div>
-                  <h5>Working Hours</h5>
-                  <p>Monday - Saturday</p>
-                  <p>9:00 AM - 6:00 PM</p>
-                </div>
-
-              </div>
-
-              <div className="contact-social mt-4">
-
-                <h5>Connect With Us</h5>
-
-                <div className="d-flex gap-3 mt-3">
-
-                  <a href="https://www.facebook.com/" aria-label="Facebook">
-                    <i className="bi bi-facebook"></i>
-                  </a>
-
-                  <a href="https://www.instagram.com/" aria-label="Instagram">
-                    <i className="bi bi-instagram"></i>
-                  </a>
-
-                  <a href="https://www.linkedin.com/" aria-label="LinkedIn">
-                    <i className="bi bi-linkedin"></i>
-                  </a>
-
-                </div>
-
-              </div>
-
+            <div className="ss-contact-info-icon">
+              <i className="bi bi-envelope-fill"></i>
             </div>
 
-            {/* CONTACT FORM */}
+            <div>
+              <h5>Email Address</h5>
+              <p>support@skillconnect.com</p>
+            </div>
 
-            <div className="col-lg-7">
+          </div>
 
-              <div className="contact-form-card">
 
-                <h3>Send Us a Message</h3>
+          <div className="ss-contact-info-card">
 
-                <p className="text-secondary">
-                  Fill out the form below and let us know how we can help.
-                </p>
+            <div className="ss-contact-info-icon">
+              <i className="bi bi-telephone-fill"></i>
+            </div>
 
-                {success && (
-                  <div className="alert alert-success" role="alert">
-                    {success}
-                  </div>
-                )}
+            <div>
+              <h5>Phone Support</h5>
+              <p>Contact our support team</p>
+            </div>
 
-                {error && (
-                  <div className="alert alert-danger" role="alert">
-                    {error}
-                  </div>
-                )}
+          </div>
 
-                <form onSubmit={handleSubmit}>
 
-                  <div className="row g-3">
+          <div className="ss-contact-info-card">
 
-                    <div className="col-md-6">
+            <div className="ss-contact-info-icon">
+              <i className="bi bi-clock-fill"></i>
+            </div>
 
-                      <label className="form-label">
-                        Full Name
-                      </label>
+            <div>
+              <h5>Working Hours</h5>
+              <p>Monday - Saturday</p>
+              <p>9:00 AM - 6:00 PM</p>
+            </div>
 
-                      <input
-                        type="text"
-                        name="name"
-                        className="form-control"
-                        placeholder="Enter your name"
-                        value={formData.name}
-                        onChange={handleChange}
-                        required
-                      />
+          </div>
 
-                    </div>
 
-                    <div className="col-md-6">
+          <div className="ss-contact-social">
 
-                      <label className="form-label">
-                        Email Address
-                      </label>
+            <h5>Connect With Us</h5>
 
-                      <input
-                        type="email"
-                        name="email"
-                        className="form-control"
-                        placeholder="Enter your email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        required
-                      />
+            <div className="d-flex gap-3">
 
-                    </div>
+              <a href="https://www.facebook.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Facebook">
+                <i className="bi bi-facebook"></i>
+              </a>
 
-                    <div className="col-12">
+              <a href="https://www.instagram.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Instagram">
+                <i className="bi bi-instagram"></i>
+              </a>
 
-                      <label className="form-label">
-                        Subject
-                      </label>
-
-                      <input
-                        type="text"
-                        name="subject"
-                        className="form-control"
-                        placeholder="Enter subject"
-                        value={formData.subject}
-                        onChange={handleChange}
-                        required
-                      />
-
-                    </div>
-
-                    <div className="col-12">
-
-                      <label className="form-label">
-                        Message
-                      </label>
-
-                      <textarea
-                        name="message"
-                        className="form-control"
-                        rows="5"
-                        placeholder="Write your message..."
-                        value={formData.message}
-                        onChange={handleChange}
-                        required
-                      ></textarea>
-
-                    </div>
-
-                    <div className="col-12">
-
-                      <button
-                        type="submit"
-                        className="btn btn-primary btn-lg w-100"
-                        disabled={loading}
-                      >
-                        {loading ? 'Sending...' : 'Send Message'}
-
-                        <i className="bi bi-send ms-2"></i>
-                      </button>
-
-                    </div>
-
-                  </div>
-
-                </form>
-
-              </div>
+              <a href="https://www.linkedin.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="LinkedIn">
+                <i className="bi bi-linkedin"></i>
+              </a>
 
             </div>
 
@@ -303,7 +178,130 @@ function Contact() {
 
         </div>
 
-      </section>
+      </div>
+
+
+      {/* CONTACT FORM */}
+      <div className="col-lg-7">
+
+        <div className="ss-contact-form-card">
+
+          <div className="ss-contact-form-heading">
+            <div>
+              <h3>Send Us a Message</h3>
+              <p>Fill in the details below and we'll get back to you.</p>
+            </div>
+          </div>
+
+
+          {success && (
+            <div className="alert alert-success" role="alert">
+              <i className="bi bi-check-circle-fill me-2"></i>
+              {success}
+            </div>
+          )}
+
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              <i className="bi bi-exclamation-circle-fill me-2"></i>
+              {error}
+            </div>
+          )}
+
+
+          <form onSubmit={handleSubmit}>
+
+            <div className="row g-3">
+
+              <div className="col-md-6">
+                <label className="form-label">Full Name</label>
+
+                <input
+                  type="text"
+                  name="name"
+                  className="form-control"
+                  placeholder="Enter your full name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+
+              <div className="col-md-6">
+                <label className="form-label">Email Address</label>
+
+                <input
+                  type="email"
+                  name="email"
+                  className="form-control"
+                  placeholder="Enter your email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+
+              <div className="col-12">
+                <label className="form-label">Subject</label>
+
+                <input
+                  type="text"
+                  name="subject"
+                  className="form-control"
+                  placeholder="What is your message about?"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+
+              <div className="col-12">
+                <label className="form-label">Your Message</label>
+
+                <textarea
+                  name="message"
+                  className="form-control"
+                  rows="5"
+                  placeholder="Tell us how we can help you..."
+                  value={formData.message}
+                  onChange={handleChange}
+                  required
+                ></textarea>
+              </div>
+
+
+              <div className="col-12">
+
+                <button
+                  type="submit"
+                  className="ss-contact-submit"
+                  disabled={loading}
+                >
+                  {loading ? 'Sending Message...' : 'Send Message'}
+
+                  <i className="bi bi-arrow-right"></i>
+                </button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+   
 
     </div>
   )
