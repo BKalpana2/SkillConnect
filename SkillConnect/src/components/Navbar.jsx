@@ -44,12 +44,14 @@ function Navbar() {
     `nav-link sc-nav-link ${isActive ? 'active' : ''}`
 
   return (
+    
     <>
       <nav className="navbar navbar-expand-lg bg-white shadow-sm sticky-top sc-navbar">
         <div className="container">
 
           <Link className="navbar-brand fw-bold fs-3 text-primary" to="/">
-            <i className="bi bi-tools me-2"></i>
+            
+             <i className="bi bi-house-gear-fill me-2"></i>
             SkillConnect
           </Link>
 
