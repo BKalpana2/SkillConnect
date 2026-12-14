@@ -1,21 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import API_URL from '../services/api'
 
 function MyBookings() {
   const navigate = useNavigate()
+  const bookingsRef = useRef(null)
 
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [updatingId, setUpdatingId] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [showAllBookings, setShowAllBookings] = useState(false)
 
   const loggedInUser = JSON.parse(
     localStorage.getItem('loggedInUser') || 'null'
   )
 
-  // Fetch logged-in customer's bookings
   const fetchBookings = async () => {
     if (!loggedInUser?.id) {
       setBookings([])
@@ -48,6 +49,7 @@ function MyBookings() {
         )
 
       setBookings(userBookings)
+      setShowAllBookings(false)
     } catch (error) {
       setError(error.message)
     } finally {
@@ -60,51 +62,57 @@ function MyBookings() {
     fetchBookings()
   }, [])
 
-  // Status badge styling
-  const getStatusBadge = status => {
+  const getStatusClass = status => {
     switch ((status || 'Pending').toLowerCase()) {
       case 'pending':
-        return 'bg-warning-subtle text-warning-emphasis'
-
+        return 'sc-mb-pending'
       case 'confirmed':
-        return 'bg-success-subtle text-success-emphasis'
-
+        return 'sc-mb-confirmed'
       case 'completed':
-        return 'bg-primary-subtle text-primary'
-
+        return 'sc-mb-completed'
       case 'cancelled':
-        return 'bg-danger-subtle text-danger'
-
+        return 'sc-mb-cancelled'
       default:
-        return 'bg-secondary-subtle text-secondary'
+        return 'sc-mb-default'
     }
   }
 
-  // Status icon
   const getStatusIcon = status => {
     switch ((status || 'Pending').toLowerCase()) {
       case 'pending':
         return 'bi-clock-history'
-
       case 'confirmed':
         return 'bi-check-circle-fill'
-
       case 'completed':
         return 'bi-check2-all'
-
       case 'cancelled':
         return 'bi-x-circle-fill'
-
       default:
         return 'bi-info-circle'
     }
   }
 
-  // Format date
+  const getServiceIcon = category => {
+    const service = (category || '').toLowerCase()
+
+    if (service.includes('electric')) return 'bi-lightning-charge-fill'
+    if (service.includes('plumb')) return 'bi-wrench-adjustable'
+    if (service.includes('clean')) return 'bi-stars'
+    if (service.includes('paint')) return 'bi-palette-fill'
+    if (service.includes('carpent')) return 'bi-hammer'
+    if (service.includes('garden')) return 'bi-flower1'
+    if (service.includes('ac')) return 'bi-snow'
+    return 'bi-tools'
+  }
+
   const formatDate = date => {
     if (!date) return 'Not available'
 
-    const parsedDate = new Date(`${date}T00:00:00`)
+    const parsedDate = new Date(
+      /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? `${date}T00:00:00`
+        : date
+    )
 
     if (Number.isNaN(parsedDate.getTime())) {
       return date
@@ -112,12 +120,11 @@ function MyBookings() {
 
     return parsedDate.toLocaleDateString('en-IN', {
       day: 'numeric',
-      month: 'long',
+      month: 'short',
       year: 'numeric'
     })
   }
 
-  // Cancel booking without deleting history
   const handleCancel = async id => {
     const confirmCancel = window.confirm(
       'Are you sure you want to cancel this booking?'
@@ -147,8 +154,8 @@ function MyBookings() {
 
       const updatedBooking = await response.json()
 
-      setBookings(previousBookings =>
-        previousBookings.map(booking =>
+      setBookings(previous =>
+        previous.map(booking =>
           String(booking.id) === String(id)
             ? updatedBooking
             : booking
@@ -161,722 +168,1038 @@ function MyBookings() {
     }
   }
 
-  // Booking statistics
-  const totalBookings = bookings.length
+  const visibleBookings = showAllBookings
+    ? bookings
+    : bookings.slice(0, 3)
 
-  const pendingBookings = bookings.filter(
-    booking =>
-      (booking.status || 'Pending').toLowerCase() === 'pending'
-  ).length
+  const handleViewAll = () => {
+    setShowAllBookings(true)
 
-  const confirmedBookings = bookings.filter(
-    booking => booking.status?.toLowerCase() === 'confirmed'
-  ).length
+    setTimeout(() => {
+      bookingsRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      })
+    }, 100)
+  }
 
-  const completedBookings = bookings.filter(
-    booking => booking.status?.toLowerCase() === 'completed'
-  ).length
+  const handleShowLess = () => {
+    setShowAllBookings(false)
 
-  const cancelledBookings = bookings.filter(
-    booking => booking.status?.toLowerCase() === 'cancelled'
-  ).length
+    setTimeout(() => {
+      bookingsRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      })
+    }, 100)
+  }
 
-  const statistics = [
-    {
-      title: 'Total Bookings',
-      count: totalBookings,
-      icon: 'bi-calendar-check',
-      color: '#3156c9'
-    },
-    {
-      title: 'Pending',
-      count: pendingBookings,
-      icon: 'bi-clock-history',
-      color: '#b7791f'
-    },
-    {
-      title: 'Confirmed',
-      count: confirmedBookings,
-      icon: 'bi-check-circle',
-      color: '#16845b'
-    },
-    {
-      title: 'Completed',
-      count: completedBookings,
-      icon: 'bi-check2-all',
-      color: '#087e9b'
-    }
-  ]
-
-  // Login check
   if (!loggedInUser?.id) {
     return (
-      <main className="container py-5 text-center">
-        <div className="booking-panel p-5">
-          <i
-            className="bi bi-person-lock display-1 text-primary"
-            aria-hidden="true"
-          ></i>
-
-          <h1 className="h3 fw-bold mt-4">
-            Login Required
-          </h1>
-
-          <p className="text-secondary">
-            Please login to view your bookings.
-          </p>
-
-          <button
-            className="btn btn-primary rounded-pill px-4 py-3"
-            onClick={() => navigate('/login')}
-          >
-            Login Now
-          </button>
+      <main className="sc-mybookings-page">
+        <div className="container">
+          <div className="sc-mb-empty">
+            <i className="bi bi-person-lock"></i>
+            <h2>Login Required</h2>
+            <p>Please login to view your bookings.</p>
+            <button
+              onClick={() => navigate('/login')}
+              className="sc-mb-primary-button"
+            >
+              Login Now
+            </button>
+          </div>
         </div>
       </main>
     )
   }
 
   return (
-    <main className="my-bookings-page py-4 py-lg-5">
-
+    <>
       <style>{`
-        .my-bookings-page {
-          min-height: 70vh;
-          background: #f5f7fc;
+        .sc-mybookings-page {
+          min-height: 75vh;
+          padding: 30px 0 45px;
+          background: #fff;
+          color: #172554;
         }
 
-        .booking-container {
-          max-width: 1240px;
+        .sc-mb-container {
+          max-width: 1160px;
         }
 
-        .booking-hero {
-          background: linear-gradient(
-            120deg,
-            #142b66,
-            #3156c9,
-            #7356c8
-          );
-          border-radius: 24px;
+        /* Page Header */
+
+        .sc-mb-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 15px;
+          padding-bottom: 20px;
+          margin-bottom: 23px;
+          border-bottom: 1px solid #e5edf7;
         }
 
-        .booking-panel {
-          background: white;
-          border: 1px solid #e9edf5;
-          border-radius: 22px;
-          box-shadow: 0 8px 28px rgba(27,45,88,.07);
+        .sc-mb-heading {
+          display: flex;
+          align-items: center;
+          gap: 14px;
         }
 
-        .booking-stat {
-          background: white;
-          border: 1px solid #e9edf5;
-          border-radius: 20px;
-          transition: transform .2s ease,
-                      box-shadow .2s ease;
-        }
-
-        .booking-stat:hover,
-        .booking-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 28px rgba(27,45,88,.12);
-        }
-
-        .booking-card {
-          border: 1px solid #e9edf5;
-          border-radius: 22px;
-          transition: transform .2s ease,
-                      box-shadow .2s ease;
-        }
-
-        .booking-icon {
-          width: 48px;
-          height: 48px;
-          display: inline-flex;
+        .sc-mb-heading-icon {
+          width: 49px;
+          height: 49px;
+          display: flex;
           align-items: center;
           justify-content: center;
-          border-radius: 15px;
-          background: #eaf0ff;
-          color: #3156c9;
+          flex-shrink: 0;
+          border-radius: 14px;
+          background: #e8f3ff;
+          color: #2581df;
           font-size: 23px;
         }
 
-        .booking-action {
-          min-height: 48px;
-          font-weight: 600;
+        .sc-mb-header h1 {
+          font-size: 27px;
+          font-weight: 800;
+          letter-spacing: -.5px;
+          margin: 0 0 5px;
+          color: #172554;
         }
 
-        .my-bookings-page button:focus-visible,
-        .my-bookings-page a:focus-visible {
-          outline: 3px solid #f0ad4e;
+        .sc-mb-header p {
+          font-size: 14px;
+          color: #718096;
+          margin: 0;
+        }
+
+        .sc-mb-header-actions {
+          display: flex;
+          gap: 10px;
+          flex-shrink: 0;
+        }
+
+        .sc-mb-refresh,
+        .sc-mb-book-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 11px 16px;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 700;
+          transition: .2s ease;
+        }
+
+        .sc-mb-refresh {
+          background: #fff;
+          color: #2879cf;
+          border: 1.5px solid #cbdcf0;
+        }
+
+        .sc-mb-refresh:hover {
+          background: #eff6ff;
+          border-color: #7eb5ef;
+        }
+
+        .sc-mb-book-button {
+          background: #287fe0;
+          color: #fff;
+          border: 1.5px solid #287fe0;
+        }
+
+        .sc-mb-book-button:hover {
+          background: #1767c2;
+          color: #fff;
+          transform: translateY(-2px);
+          box-shadow: 0 5px 12px rgba(37, 99, 235, .17);
+        }
+
+        /* Section Heading */
+
+        .sc-mb-section {
+          scroll-margin-top: 95px;
+        }
+
+        .sc-mb-section-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 17px;
+        }
+
+        .sc-mb-section-heading h2 {
+          font-size: 21px;
+          font-weight: 800;
+          margin: 0 0 5px;
+          color: #172554;
+        }
+
+        .sc-mb-section-heading p {
+          font-size: 13px;
+          color: #8290a4;
+          margin: 0;
+        }
+
+        .sc-mb-count {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 27px;
+          height: 25px;
+          padding: 0 8px;
+          margin-left: 7px;
+          border-radius: 20px;
+          background: #e8f3ff;
+          color: #2879cf;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        /* Booking Grid */
+
+        .sc-mb-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 17px;
+        }
+
+        /* Booking Card */
+
+        .sc-mb-card {
+          min-width: 0;
+          padding: 19px;
+          border: 1.5px solid #dce9f6;
+          border-radius: 16px;
+          background: #fff;
+          box-shadow: 0 3px 12px rgba(31, 75, 125, .045);
+          transition: border-color .2s ease, box-shadow .2s ease,
+                      transform .2s ease;
+        }
+
+        .sc-mb-card:hover {
+          border-color: #86bdf1;
+          box-shadow: 0 9px 23px rgba(37, 99, 235, .09);
+          transform: translateY(-3px);
+        }
+
+        /* Card Header */
+
+        .sc-mb-card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          padding-bottom: 15px;
+          border-bottom: 1px solid #eaf0f7;
+        }
+
+        .sc-mb-provider {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+        }
+
+        .sc-mb-avatar {
+          width: 52px;
+          height: 52px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 15px;
+          background: linear-gradient(145deg, #e3f1ff, #f0f7ff);
+          color: #267bd0;
+          font-size: 24px;
+        }
+
+        .sc-mb-provider-info {
+          min-width: 0;
+        }
+
+        .sc-mb-provider-info h3 {
+          font-size: 17px;
+          font-weight: 800;
+          color: #172554;
+          margin: 0 0 5px;
+          overflow-wrap: anywhere;
+        }
+
+        .sc-mb-category {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          color: #2879cf;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .sc-mb-status {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 7px 11px;
+          border-radius: 30px;
+          font-size: 11px;
+          font-weight: 800;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+
+        .sc-mb-pending {
+          background: #fff4dc;
+          color: #a66a08;
+        }
+
+        .sc-mb-confirmed {
+          background: #e5f8ed;
+          color: #16845b;
+        }
+
+        .sc-mb-completed {
+          background: #e8f1ff;
+          color: #2563eb;
+        }
+
+        .sc-mb-cancelled {
+          background: #ffebeb;
+          color: #dc2626;
+        }
+
+        .sc-mb-default {
+          background: #f1f5f9;
+          color: #64748b;
+        }
+
+        /* Details */
+
+        .sc-mb-details-title {
+          font-size: 12px;
+          font-weight: 800;
+          color: #64748b;
+          margin: 15px 0 11px;
+          text-transform: uppercase;
+          letter-spacing: .5px;
+        }
+
+        .sc-mb-details {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 13px 12px;
+        }
+
+        .sc-mb-detail {
+          display: flex;
+          align-items: flex-start;
+          gap: 9px;
+          min-width: 0;
+        }
+
+        .sc-mb-detail-icon {
+          width: 31px;
+          height: 31px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          border-radius: 9px;
+          background: #f0f6fd;
+          color: #3785d1;
+          font-size: 14px;
+        }
+
+        .sc-mb-detail-content {
+          min-width: 0;
+        }
+
+        .sc-mb-detail-content span {
+          display: block;
+          font-size: 11px;
+          color: #8996a8;
+          margin-bottom: 3px;
+        }
+
+        .sc-mb-detail-content strong {
+          display: block;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.4;
+          color: #334155;
+          overflow-wrap: anywhere;
+        }
+
+        /* Address and Requirements */
+
+        .sc-mb-extra {
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+          margin-top: 15px;
+        }
+
+        .sc-mb-extra-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 9px;
+          padding: 10px 11px;
+          border-radius: 9px;
+          background: #f5f9ff;
+          color: #64748b;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .sc-mb-extra-item i {
+          color: #3484d1;
+          font-size: 14px;
+          margin-top: 2px;
+          flex-shrink: 0;
+        }
+
+        .sc-mb-extra-item strong {
+          color: #475569;
+          font-weight: 600;
+          overflow-wrap: anywhere;
+        }
+
+        /* Card Footer */
+
+        .sc-mb-card-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding-top: 14px;
+          margin-top: 14px;
+          border-top: 1px solid #eaf0f7;
+        }
+
+        .sc-mb-price-label {
+          display: block;
+          color: #8996a8;
+          font-size: 11px;
+          margin-bottom: 3px;
+        }
+
+        .sc-mb-price {
+          color: #247bd1;
+          font-size: 21px;
+          font-weight: 800;
+          margin: 0;
+        }
+
+        .sc-mb-booking-id {
+          display: block;
+          color: #64748b;
+          font-size: 12px;
+          font-weight: 700;
+          margin-top: 4px;
+        }
+
+        .sc-mb-cancel {
+          padding: 9px 13px;
+          border: 1px solid #fecaca;
+          border-radius: 9px;
+          background: #fff;
+          color: #dc2626;
+          font-size: 12px;
+          font-weight: 700;
+          transition: .2s ease;
+        }
+
+        .sc-mb-cancel:hover:not(:disabled) {
+          background: #dc2626;
+          color: #fff;
+          border-color: #dc2626;
+        }
+
+        .sc-mb-cancel:disabled {
+          opacity: .6;
+          cursor: not-allowed;
+        }
+
+        /* View All */
+
+        .sc-mb-view-area {
+          display: flex;
+          justify-content: center;
+          margin-top: 21px;
+        }
+
+        .sc-mb-view-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 11px 23px;
+          border: 1.5px solid #b8d7f7;
+          border-radius: 10px;
+          background: #eff6ff;
+          color: #2879cf;
+          font-size: 13px;
+          font-weight: 800;
+          transition: .2s ease;
+        }
+
+        .sc-mb-view-button:hover {
+          background: #2879cf;
+          color: #fff;
+          border-color: #2879cf;
+        }
+
+        /* Information */
+
+        .sc-mb-info {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-top: 20px;
+          padding: 12px 15px;
+          border: 1px solid #dcecff;
+          border-radius: 10px;
+          background: #f5f9ff;
+          color: #64748b;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .sc-mb-info i {
+          color: #2879cf;
+          font-size: 17px;
+          flex-shrink: 0;
+        }
+
+        /* Empty and Loading */
+
+        .sc-mb-empty,
+        .sc-mb-message {
+          max-width: 550px;
+          margin: 45px auto;
+          padding: 35px 22px;
+          text-align: center;
+          border: 1px solid #e0eaf5;
+          border-radius: 16px;
+          background: #fff;
+        }
+
+        .sc-mb-empty > i {
+          font-size: 45px;
+          color: #2879cf;
+        }
+
+        .sc-mb-empty h2 {
+          font-size: 21px;
+          font-weight: 800;
+          margin: 13px 0 7px;
+        }
+
+        .sc-mb-empty p {
+          color: #718096;
+          font-size: 14px;
+        }
+
+        .sc-mb-primary-button {
+          padding: 10px 20px;
+          border: none;
+          border-radius: 9px;
+          background: #2879cf;
+          color: white;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .sc-mb-primary-button:hover {
+          background: #1767c2;
+        }
+
+        .sc-mybookings-page button:focus-visible {
+          outline: 3px solid #93c5fd;
           outline-offset: 3px;
         }
 
+        /* Tablet */
+
+        @media (max-width: 900px) {
+          .sc-mb-grid {
+            gap: 13px;
+          }
+
+          .sc-mb-card {
+            padding: 15px;
+          }
+
+          .sc-mb-card-header {
+            align-items: flex-start;
+            flex-direction: column;
+          }
+
+          .sc-mb-status {
+            align-self: flex-start;
+          }
+
+          .sc-mb-provider-info h3 {
+            font-size: 15px;
+          }
+
+          .sc-mb-details {
+            gap: 12px 8px;
+          }
+        }
+
+        /* Mobile */
+
+        @media (max-width: 650px) {
+          .sc-mybookings-page {
+            padding: 19px 0 30px;
+          }
+
+          .sc-mb-header {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 13px;
+            padding-bottom: 15px;
+            margin-bottom: 18px;
+          }
+
+          .sc-mb-heading-icon {
+            width: 43px;
+            height: 43px;
+            font-size: 20px;
+          }
+
+          .sc-mb-header h1 {
+            font-size: 23px;
+          }
+
+          .sc-mb-header p {
+            font-size: 12px;
+          }
+
+          .sc-mb-header-actions {
+            width: 100%;
+          }
+
+          .sc-mb-refresh,
+          .sc-mb-book-button {
+            flex: 1;
+            padding: 10px 8px;
+            font-size: 12px;
+          }
+
+          .sc-mb-section-heading h2 {
+            font-size: 19px;
+          }
+
+          .sc-mb-section-heading p {
+            font-size: 12px;
+          }
+
+          .sc-mb-grid {
+            grid-template-columns: 1fr;
+            gap: 13px;
+          }
+
+          .sc-mb-card {
+            padding: 16px;
+            border-radius: 14px;
+          }
+
+          .sc-mb-card-header {
+            flex-direction: row;
+            align-items: center;
+          }
+
+          .sc-mb-avatar {
+            width: 46px;
+            height: 46px;
+            font-size: 21px;
+          }
+
+          .sc-mb-provider-info h3 {
+            font-size: 16px;
+          }
+
+          .sc-mb-category {
+            font-size: 12px;
+          }
+
+          .sc-mb-status {
+            padding: 6px 8px;
+            font-size: 10px;
+          }
+
+          .sc-mb-details {
+            gap: 13px 8px;
+          }
+
+          .sc-mb-detail-content strong {
+            font-size: 12px;
+          }
+
+          .sc-mb-extra-item {
+            font-size: 12px;
+          }
+
+          .sc-mb-price {
+            font-size: 19px;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .sc-mb-card-header {
+            align-items: flex-start;
+            flex-direction: column;
+          }
+
+          .sc-mb-details {
+            grid-template-columns: 1fr 1fr;
+          }
+
+          .sc-mb-card-footer {
+            flex-wrap: wrap;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
-          .booking-stat,
-          .booking-card {
+          .sc-mb-card,
+          .sc-mb-book-button,
+          .sc-mb-view-button,
+          .sc-mb-cancel {
             transition: none;
           }
         }
       `}</style>
 
-      <div className="container booking-container">
+      <main className="sc-mybookings-page">
+        <div className="container sc-mb-container">
 
-        {/* Page Header */}
+          {/* Page Header */}
 
-        <section
-          className="booking-hero text-white shadow p-4 p-lg-5 mb-4"
-          aria-labelledby="bookings-heading"
-        >
-          <div className="row align-items-center">
-
-            <div className="col-lg-8">
-
-              <span className="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-3">
-                CUSTOMER BOOKING HISTORY
-              </span>
-
-              <h1
-                id="bookings-heading"
-                className="display-6 fw-bold mb-3"
-              >
-                My Bookings
-              </h1>
-
-              <p className="fs-5 text-white-50 mb-4">
-                Manage your home service requests and track
-                your booking progress.
-              </p>
-
-              <button
-                className="btn btn-light text-primary rounded-pill px-4 py-3 booking-action"
-                onClick={() => navigate('/services')}
-              >
-                <i className="bi bi-plus-circle me-2"></i>
-                Book a New Service
-              </button>
-
-            </div>
-
-            <div className="col-lg-4 text-center d-none d-lg-block">
-              <i
-                className="bi bi-calendar2-check-fill"
-                style={{
-                  fontSize: '110px',
-                  opacity: 0.85
-                }}
-                aria-hidden="true"
-              ></i>
-            </div>
-
-          </div>
-        </section>
-
-        {/* Booking Statistics */}
-
-        {!loading && !error && (
-
-          <section
-            className="row g-3 mb-4"
-            aria-label="Booking statistics"
-          >
-
-            {statistics.map(item => (
-
-              <div className="col-sm-6 col-xl-3" key={item.title}>
-
-                <article className="booking-stat p-4 h-100">
-
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-
-                    <div
-                      className="rounded-4 p-3"
-                      style={{
-                        background: `${item.color}15`
-                      }}
-                    >
-                      <i
-                        className={`bi ${item.icon} fs-3`}
-                        style={{ color: item.color }}
-                        aria-hidden="true"
-                      ></i>
-                    </div>
-
-                    <span className="small text-secondary">
-                      Your activity
-                    </span>
-
-                  </div>
-
-                  <p className="display-6 fw-bold mb-1">
-                    {item.count}
-                  </p>
-
-                  <h2 className="h6 fw-bold mb-0">
-                    {item.title}
-                  </h2>
-
-                </article>
-
+          <header className="sc-mb-header">
+            <div className="sc-mb-heading">
+              <div className="sc-mb-heading-icon">
+                <i className="bi bi-calendar2-check"></i>
               </div>
-
-            ))}
-
-          </section>
-
-        )}
-
-        {/* Booking List Heading */}
-
-        <div className="booking-panel p-3 p-md-4 mb-4">
-
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
-
-            <div>
-
-              <h2 className="h4 fw-bold mb-1">
-                Your Service Requests
-              </h2>
-
-              <p className="text-secondary mb-0">
-                View your booking details and current status.
-              </p>
-
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-outline-primary rounded-pill px-4 py-2 booking-action"
-              onClick={fetchBookings}
-              disabled={loading}
-              aria-label="Refresh your bookings"
-            >
-              {refreshing ? (
-                <>
-                  <span className="spinner-border spinner-border-sm me-2"></span>
-                  Refreshing...
-                </>
-              ) : (
-                <>
-                  <i className="bi bi-arrow-clockwise me-2"></i>
-                  Refresh
-                </>
-              )}
-            </button>
-
-          </div>
-
-        </div>
-
-        {/* Loading */}
-
-        {loading && (
-
-          <div
-            className="booking-panel text-center p-5"
-            role="status"
-            aria-live="polite"
-          >
-            <div className="spinner-border text-primary">
-              <span className="visually-hidden">
-                Loading bookings
-              </span>
-            </div>
-
-            <p className="text-secondary mt-3 mb-0">
-              Loading your bookings...
-            </p>
-
-          </div>
-
-        )}
-
-        {/* Error */}
-
-        {!loading && error && (
-
-          <div className="alert alert-danger rounded-4 p-4" role="alert">
-
-            <i className="bi bi-exclamation-triangle-fill me-2"></i>
-
-            {error}
-
-            <div className="mt-3">
-
-              <button
-                className="btn btn-outline-danger rounded-pill px-4"
-                onClick={fetchBookings}
-              >
-                Try Again
-              </button>
-
-            </div>
-
-          </div>
-
-        )}
-
-        {/* Empty State */}
-
-        {!loading && !error && bookings.length === 0 && (
-
-          <div className="booking-panel text-center p-5">
-
-            <div className="booking-icon mx-auto mb-3">
-              <i className="bi bi-calendar-x"></i>
-            </div>
-
-            <h2 className="h4 fw-bold">
-              No Bookings Yet
-            </h2>
-
-            <p className="text-secondary mb-4">
-              You haven't booked any services yet.
-              Find a trusted professional to get started.
-            </p>
-
-            <button
-              className="btn btn-primary rounded-pill px-4 py-3 booking-action"
-              onClick={() => navigate('/services')}
-            >
-              <i className="bi bi-search me-2"></i>
-              Explore Services
-            </button>
-
-          </div>
-
-        )}
-
-        {/* Booking Cards */}
-
-        {!loading && !error && bookings.length > 0 && (
-
-          <section
-            className="row g-4"
-            aria-label="Your bookings"
-          >
-
-            {bookings.map(booking => {
-
-              const currentStatus = (
-                booking.status || 'Pending'
-              ).toLowerCase()
-
-              const canCancel = [
-                'pending',
-                'confirmed'
-              ].includes(currentStatus)
-
-              return (
-
-                <div
-                  className="col-lg-6"
-                  key={booking.id}
-                >
-
-                  <article className="booking-card bg-white shadow-sm h-100">
-
-                    <div className="p-4">
-
-                      {/* Professional */}
-
-                      <div className="d-flex justify-content-between align-items-start gap-3">
-
-                        <div className="d-flex align-items-center gap-3">
-
-                          <div className="booking-icon flex-shrink-0">
-                            <i className="bi bi-person-fill"></i>
-                          </div>
-
-                          <div>
-
-                            <h3 className="h5 fw-bold mb-1">
-                              {booking.providerName || 'Professional'}
-                            </h3>
-
-                            <span className="text-primary fw-semibold">
-                              {booking.category || 'Service'}
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                        <span
-                          className={`badge rounded-pill px-3 py-2 ${getStatusBadge(booking.status)}`}
-                          aria-label={`Booking status: ${booking.status || 'Pending'}`}
-                        >
-                          <i
-                            className={`bi ${getStatusIcon(booking.status)} me-1`}
-                            aria-hidden="true"
-                          ></i>
-                          {booking.status || 'Pending'}
-                        </span>
-
-                      </div>
-
-                      <hr className="my-4" />
-
-                      {/* Customer Information */}
-
-                      <h4 className="h6 fw-bold mb-3">
-                        <i className="bi bi-person-lines-fill text-primary me-2"></i>
-                        Customer Information
-                      </h4>
-
-                      <div className="mb-3">
-
-                        <p className="mb-2">
-                          <i className="bi bi-person text-primary me-2"></i>
-                          <strong>Name:</strong>{' '}
-                          {booking.customerName || 'Not available'}
-                        </p>
-
-                        <p className="mb-2">
-                          <i className="bi bi-telephone text-primary me-2"></i>
-                          <strong>Mobile:</strong>{' '}
-                          {booking.mobile || 'Not available'}
-                        </p>
-
-                        <p className="mb-0">
-                          <i className="bi bi-geo-alt text-primary me-2"></i>
-                          <strong>Address:</strong>{' '}
-                          {booking.address || 'Not available'}
-                        </p>
-
-                      </div>
-
-                      <hr className="my-4" />
-
-                      {/* Schedule */}
-
-                      <h4 className="h6 fw-bold mb-3">
-                        <i className="bi bi-calendar-event text-primary me-2"></i>
-                        Booking Schedule
-                      </h4>
-
-                      <div className="row g-3">
-
-                        <div className="col-6">
-
-                          <div className="bg-light rounded-4 p-3 h-100">
-
-                            <p className="text-secondary small mb-2">
-                              Date
-                            </p>
-
-                            <p className="fw-semibold mb-0">
-                              <i className="bi bi-calendar text-primary me-2"></i>
-                              {formatDate(booking.bookingDate)}
-                            </p>
-
-                          </div>
-
-                        </div>
-
-                        <div className="col-6">
-
-                          <div className="bg-light rounded-4 p-3 h-100">
-
-                            <p className="text-secondary small mb-2">
-                              Time
-                            </p>
-
-                            <p className="fw-semibold mb-0">
-                              <i className="bi bi-clock text-primary me-2"></i>
-                              {booking.bookingTime || 'Not available'}
-                            </p>
-
-                          </div>
-
-                        </div>
-
-                      </div>
-
-                      {/* Requirements */}
-
-                      {booking.requirements && (
-
-                        <div className="bg-light rounded-4 p-3 mt-3">
-
-                          <h4 className="h6 fw-bold mb-2">
-                            <i className="bi bi-chat-left-text text-primary me-2"></i>
-                            Additional Requirements
-                          </h4>
-
-                          <p className="text-secondary mb-0">
-                            {booking.requirements}
-                          </p>
-
-                        </div>
-
-                      )}
-
-                      <hr className="my-4" />
-
-                      {/* Price */}
-
-                      <div className="d-flex justify-content-between align-items-center">
-
-                        <div>
-
-                          <p className="text-secondary small mb-1">
-                            Service Price
-                          </p>
-
-                          <h3 className="h4 fw-bold text-primary mb-0">
-                            ₹{booking.price ?? 'Not available'}
-                          </h3>
-
-                        </div>
-
-                        <div className="text-end">
-
-                          <p className="text-secondary small mb-1">
-                            Booking ID
-                          </p>
-
-                          <span className="fw-bold">
-                            #{booking.id}
-                          </span>
-
-                        </div>
-
-                      </div>
-
-                      {/* Status Message */}
-
-                      <div className="mt-4" aria-live="polite">
-
-                        {currentStatus === 'pending' && (
-
-                          <div className="alert alert-warning rounded-4 mb-0">
-
-                            <i className="bi bi-hourglass-split me-2"></i>
-
-                            Waiting for professional confirmation.
-
-                          </div>
-
-                        )}
-
-                        {currentStatus === 'confirmed' && (
-
-                          <div className="alert alert-success rounded-4 mb-0">
-
-                            <i className="bi bi-check-circle-fill me-2"></i>
-
-                            Your booking has been confirmed.
-
-                          </div>
-
-                        )}
-
-                        {currentStatus === 'completed' && (
-
-                          <div className="alert alert-primary rounded-4 mb-0">
-
-                            <i className="bi bi-check-circle-fill me-2"></i>
-
-                            Service successfully completed.
-
-                          </div>
-
-                        )}
-
-                        {currentStatus === 'cancelled' && (
-
-                          <div className="alert alert-danger rounded-4 mb-0">
-
-                            <i className="bi bi-x-circle-fill me-2"></i>
-
-                            This booking has been cancelled.
-
-                          </div>
-
-                        )}
-
-                      </div>
-
-                      {/* Cancel Booking */}
-
-                      {canCancel && (
-
-                        <button
-                          type="button"
-                          className="btn btn-outline-danger w-100 rounded-pill py-3 mt-3 booking-action"
-                          onClick={() => handleCancel(booking.id)}
-                          disabled={updatingId === booking.id}
-                          aria-label={`Cancel booking ${booking.id} for ${booking.providerName || 'professional'}`}
-                        >
-
-                          {updatingId === booking.id ? (
-
-                            <>
-                              <span className="spinner-border spinner-border-sm me-2"></span>
-                              Cancelling booking...
-                            </>
-
-                          ) : (
-
-                            <>
-                              <i className="bi bi-x-circle me-2"></i>
-                              Cancel Booking
-                            </>
-
-                          )}
-
-                        </button>
-
-                      )}
-
-                    </div>
-
-                  </article>
-
-                </div>
-
-              )
-
-            })}
-
-          </section>
-
-        )}
-
-        {/* Bottom Information */}
-
-        {!loading && !error && bookings.length > 0 && (
-
-          <div className="alert alert-primary border-0 rounded-4 p-4 mt-4">
-
-            <div className="d-flex gap-3 align-items-start">
-
-              <i className="bi bi-info-circle-fill fs-3"></i>
 
               <div>
-
-                <h2 className="h6 fw-bold">
-                  Booking Information
-                </h2>
-
-                <p className="small mb-0">
-                  You have {totalBookings} total booking(s),
-                  including {cancelledBookings} cancelled booking(s).
-                  You can cancel pending or confirmed bookings.
-                  Completed and cancelled bookings remain in your history.
-                </p>
-
+                <h1>My Bookings</h1>
+                <p>Manage and track all your service bookings.</p>
               </div>
-
             </div>
 
-          </div>
+            <div className="sc-mb-header-actions">
+              <button
+                type="button"
+                className="sc-mb-refresh"
+                onClick={fetchBookings}
+                disabled={loading}
+              >
+                {refreshing ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm"></span>
+                    Refreshing
+                  </>
+                ) : (
+                  <>
+                    <i className="bi bi-arrow-clockwise"></i>
+                    Refresh
+                  </>
+                )}
+              </button>
 
-        )}
+              <button
+                type="button"
+                className="sc-mb-book-button"
+                onClick={() => navigate('/services')}
+              >
+                <i className="bi bi-plus-lg"></i>
+                Book New Service
+              </button>
+            </div>
+          </header>
 
-      </div>
+          <section className="sc-mb-section" ref={bookingsRef}>
+            <div className="sc-mb-section-heading">
+              <div>
+                <h2>
+                  Your Service Requests
+                  {!loading && !error && (
+                    <span className="sc-mb-count">
+                      {bookings.length}
+                    </span>
+                  )}
+                </h2>
+                <p>View your booking details and current status.</p>
+              </div>
+            </div>
 
-    </main>
+            {/* Loading */}
+
+            {loading && (
+              <div className="sc-mb-message" role="status">
+                <div className="spinner-border text-primary"></div>
+                <p className="text-secondary small mt-3 mb-0">
+                  Loading your bookings...
+                </p>
+              </div>
+            )}
+
+            {/* Error */}
+
+            {!loading && error && (
+              <div className="alert alert-danger rounded-3">
+                <i className="bi bi-exclamation-triangle me-2"></i>
+                {error}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger ms-3"
+                  onClick={fetchBookings}
+                >
+                  Try Again
+                </button>
+              </div>
+            )}
+
+            {/* Empty State */}
+
+            {!loading && !error && bookings.length === 0 && (
+              <div className="sc-mb-empty">
+                <i className="bi bi-calendar-x"></i>
+                <h2>No Bookings Yet</h2>
+                <p>
+                  You haven't booked any services yet.
+                  Find a professional to get started.
+                </p>
+                <button
+                  type="button"
+                  className="sc-mb-primary-button"
+                  onClick={() => navigate('/services')}
+                >
+                  <i className="bi bi-search me-2"></i>
+                  Explore Services
+                </button>
+              </div>
+            )}
+
+            {/* Booking Cards */}
+
+            {!loading && !error && bookings.length > 0 && (
+              <>
+                <div className="sc-mb-grid">
+                  {visibleBookings.map(booking => {
+                    const currentStatus = (
+                      booking.status || 'Pending'
+                    ).toLowerCase()
+
+                    const canCancel = [
+                      'pending',
+                      'confirmed'
+                    ].includes(currentStatus)
+
+                    return (
+                      <article
+                        className="sc-mb-card"
+                        key={booking.id}
+                      >
+                        {/* Card Header */}
+
+                        <div className="sc-mb-card-header">
+                          <div className="sc-mb-provider">
+                            <div className="sc-mb-avatar">
+                              <i
+                                className={`bi ${getServiceIcon(booking.category)}`}
+                              ></i>
+                            </div>
+
+                            <div className="sc-mb-provider-info">
+                              <h3>
+                                {booking.providerName || 'Professional'}
+                              </h3>
+                              <span className="sc-mb-category">
+                                <i className="bi bi-tools"></i>
+                                {booking.category || 'Service'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`sc-mb-status ${getStatusClass(booking.status)}`}
+                          >
+                            <i
+                              className={`bi ${getStatusIcon(booking.status)}`}
+                            ></i>
+                            {booking.status || 'Pending'}
+                          </span>
+                        </div>
+
+                        {/* Booking Details */}
+
+                        <h4 className="sc-mb-details-title">
+                          Booking Information
+                        </h4>
+
+                        <div className="sc-mb-details">
+                          <div className="sc-mb-detail">
+                            <div className="sc-mb-detail-icon">
+                              <i className="bi bi-calendar3"></i>
+                            </div>
+                            <div className="sc-mb-detail-content">
+                              <span>Booking Date</span>
+                              <strong>
+                                {formatDate(booking.bookingDate)}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="sc-mb-detail">
+                            <div className="sc-mb-detail-icon">
+                              <i className="bi bi-clock"></i>
+                            </div>
+                            <div className="sc-mb-detail-content">
+                              <span>Booking Time</span>
+                              <strong>
+                                {booking.bookingTime || 'Not available'}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="sc-mb-detail">
+                            <div className="sc-mb-detail-icon">
+                              <i className="bi bi-person"></i>
+                            </div>
+                            <div className="sc-mb-detail-content">
+                              <span>Customer Name</span>
+                              <strong>
+                                {booking.customerName || 'Not available'}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="sc-mb-detail">
+                            <div className="sc-mb-detail-icon">
+                              <i className="bi bi-telephone"></i>
+                            </div>
+                            <div className="sc-mb-detail-content">
+                              <span>Mobile Number</span>
+                              <strong>
+                                {booking.mobile || 'Not available'}
+                              </strong>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Address and Requirements */}
+
+                        {(booking.address || booking.requirements) && (
+                          <div className="sc-mb-extra">
+                            {booking.address && (
+                              <div className="sc-mb-extra-item">
+                                <i className="bi bi-geo-alt-fill"></i>
+                                <span>
+                                  <strong>Address:</strong>{' '}
+                                  {booking.address}
+                                </span>
+                              </div>
+                            )}
+
+                            {booking.requirements && (
+                              <div className="sc-mb-extra-item">
+                                <i className="bi bi-chat-left-text-fill"></i>
+                                <span>
+                                  <strong>Requirements:</strong>{' '}
+                                  {booking.requirements}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Card Footer */}
+
+                        <div className="sc-mb-card-footer">
+                          <div>
+                            <span className="sc-mb-price-label">
+                              Service Price
+                            </span>
+                            <p className="sc-mb-price">
+                              {booking.price != null
+                                ? `₹${booking.price}`
+                                : 'N/A'}
+                            </p>
+                            <span className="sc-mb-booking-id">
+                              Booking ID: #{booking.id}
+                            </span>
+                          </div>
+
+                          {canCancel && (
+                            <button
+                              type="button"
+                              className="sc-mb-cancel"
+                              onClick={() => handleCancel(booking.id)}
+                              disabled={updatingId === booking.id}
+                            >
+                              {updatingId === booking.id ? (
+                                <>
+                                  <span className="spinner-border spinner-border-sm me-1"></span>
+                                  Cancelling
+                                </>
+                              ) : (
+                                <>
+                                  <i className="bi bi-x-circle me-1"></i>
+                                  Cancel Booking
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+
+                {/* View All / Show Less */}
+
+                {bookings.length > 3 && (
+                  <div className="sc-mb-view-area">
+                    {!showAllBookings ? (
+                      <button
+                        type="button"
+                        className="sc-mb-view-button"
+                        onClick={handleViewAll}
+                      >
+                        View All {bookings.length} Bookings
+                        <i className="bi bi-chevron-down"></i>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="sc-mb-view-button"
+                        onClick={handleShowLess}
+                      >
+                        Show Less
+                        <i className="bi bi-chevron-up"></i>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="sc-mb-info">
+                  <i className="bi bi-info-circle-fill"></i>
+                  <span>
+                    Pending and confirmed bookings can be cancelled.
+                    Completed and cancelled bookings remain in your history.
+                  </span>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      </main>
+    </>
   )
 }
 
