@@ -1,175 +1,105 @@
-
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import API_URL from '../services/api'
-import VoiceBooking from '../components/VoiceBooking'
-import { useEffect, useRef, useState } from 'react'
 
 function Dashboard() {
-
-  const loggedInUser = JSON.parse(
-    localStorage.getItem('loggedInUser') || 'null'
-  )
-  const audioRef = useRef(null)
+  const [loggedInUser, setLoggedInUser] = useState(null)
   const [bookings, setBookings] = useState([])
+  const [providers, setProviders] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [error, setError] = useState('')
+  const [showAllBookings, setShowAllBookings] = useState(false)
 
-  // Audio assistance state
-  const [audioLanguage, setAudioLanguage] = useState('en-IN')
-  const [isSpeaking, setIsSpeaking] = useState(false)
+  const bookingsRef = useRef(null)
 
-  const audioInstructions = {
-    'en-IN': `Welcome ${loggedInUser?.name || 'Customer'} to SkillConnect.
-    To find a home service, open the Services page.
-    Choose the service you need, such as electrician, plumber, carpenter or cleaning.
-    Select a professional to view their details.
-    Press Book Now to book a service.
-    You can also use Voice Booking to speak your service requirements.
-    To check your bookings, open My Bookings.
-    Thank you for using SkillConnect.`,
-
-    'te-IN': `${loggedInUser?.name || 'కస్టమర్'} గారికి SkillConnect కు స్వాగతం.
-    మీకు కావలసిన సేవను కనుగొనడానికి Services పేజీని తెరవండి.
-    ఎలక్ట్రీషియన్, ప్లంబర్, కార్పెంటర్ లేదా క్లీనింగ్ సేవను ఎంచుకోండి.
-    ఒక ప్రొఫెషనల్ వివరాలను చూడటానికి వారిని ఎంచుకోండి.
-    సేవను బుక్ చేయడానికి Book Now నొక్కండి.
-    మీరు Voice Booking ద్వారా కూడా మాట్లాడి సేవను బుక్ చేసుకోవచ్చు.
-    మీ బుకింగ్స్ చూడటానికి My Bookings తెరవండి.
-    SkillConnect ఉపయోగిస్తున్నందుకు ధన్యవాదాలు.`,
-
-    'hi-IN': `SkillConnect में आपका स्वागत है ${loggedInUser?.name || 'ग्राहक'}।
-    घर की सेवा खोजने के लिए Services पेज खोलें।
-    इलेक्ट्रीशियन, प्लंबर, बढ़ई या सफाई सेवा चुनें।
-    किसी प्रोफेशनल की जानकारी देखने के लिए उसे चुनें।
-    सेवा बुक करने के लिए Book Now दबाएं।
-    आप Voice Booking से बोलकर भी सेवा बुक कर सकते हैं।
-    अपनी बुकिंग देखने के लिए My Bookings खोलें।
-    SkillConnect का उपयोग करने के लिए धन्यवाद।`
-  }
-
- const stopAudio = () => {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel()
-  }
-
-  if (audioRef.current) {
-    audioRef.current.pause()
-    audioRef.current.currentTime = 0
-  }
-
-  setIsSpeaking(false)
-}
-
-  const playAudioInstructions = () => {
-  // Telugu: Play the downloaded Telugu MP3
-  if (audioLanguage === 'te-IN') {
-    stopAudio()
-
-    const audio = new Audio('/audio/telugu-welcome.mp3')
-
-    audio.onplay = () => setIsSpeaking(true)
-
-    audio.onended = () => setIsSpeaking(false)
-
-    audio.onerror = () => {
-      setIsSpeaking(false)
-      alert('Unable to play Telugu audio.')
-    }
-
-    audioRef.current = audio
-
-    audio.play().catch(() => {
-      setIsSpeaking(false)
-      alert('Unable to play Telugu audio.')
-    })
-
-    return
-  }
-
-  // English and Hindi: Use browser speech
-  if (!('speechSynthesis' in window)) {
-    alert('Audio assistance is not supported in this browser.')
-    return
-  }
-
-  stopAudio()
-
-  const utterance = new SpeechSynthesisUtterance(
-    audioInstructions[audioLanguage]
-  )
-
-  utterance.lang = audioLanguage
-  utterance.rate = 0.85
-  utterance.pitch = 1
-
-  utterance.onstart = () => setIsSpeaking(true)
-  utterance.onend = () => setIsSpeaking(false)
-  utterance.onerror = () => setIsSpeaking(false)
-
-  window.speechSynthesis.speak(utterance)
-}
-
-  // Stop audio when leaving the dashboard
+  // Get logged-in user
   useEffect(() => {
-    return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-      }
+    try {
+      const user = JSON.parse(localStorage.getItem('loggedInUser'))
+      setLoggedInUser(user)
+    } catch {
+      setLoggedInUser(null)
     }
   }, [])
 
-  // Fetch customer bookings
+  // Hide footer only on Dashboard
   useEffect(() => {
+    document.body.classList.add('dashboard-view-active')
+
+    return () => {
+      document.body.classList.remove('dashboard-view-active')
+    }
+  }, [])
+
+  // Fetch bookings and professionals
+  useEffect(() => {
+    if (!loggedInUser) {
+      setLoading(false)
+      return
+    }
 
     const fetchDashboardData = async () => {
-
       try {
-
         setError('')
+        setRefreshing(true)
 
-        const response = await fetch(`${API_URL}/bookings`)
+        const [bookingResponse, providerResponse] = await Promise.all([
+          fetch(`${API_URL}/bookings`),
+          fetch(`${API_URL}/providers`)
+        ])
 
-        if (!response.ok) {
-          throw new Error('Unable to load your bookings.')
+        if (!bookingResponse.ok) {
+          throw new Error('Unable to load bookings')
         }
 
-        const bookingData = await response.json()
+        const bookingData = await bookingResponse.json()
+
+        const providerData = providerResponse.ok
+          ? await providerResponse.json()
+          : []
 
         const userBookings = bookingData.filter(
           booking =>
-            String(booking.userId) === String(loggedInUser?.id)
+            String(booking.userId) === String(loggedInUser.id)
         )
 
         setBookings(userBookings)
-
-      } catch (error) {
-
-        setError(error.message)
-
+        setProviders(providerData)
+      } catch (err) {
+        setError('Unable to load dashboard information. Please try again.')
       } finally {
-
         setLoading(false)
         setRefreshing(false)
-
       }
-
     }
 
     fetchDashboardData()
+  }, [loggedInUser, refreshKey])
 
-  }, [refreshKey])
-
-  // Refresh dashboard
-  const handleRefresh = () => {
-    setRefreshing(true)
-    setRefreshKey(previous => previous + 1)
+  const refreshDashboard = () => {
+    setRefreshKey(prev => prev + 1)
   }
 
-  // Booking statistics
+  // Sort bookings by latest first
+  const sortedBookings = [...bookings].sort((a, b) => {
+    const dateA = new Date(a.createdAt || a.bookingDate || 0)
+    const dateB = new Date(b.createdAt || b.bookingDate || 0)
+    return dateB - dateA
+  })
+
+  const recentBookings = sortedBookings.slice(0, 3)
+
+  const displayedBookings = showAllBookings
+    ? sortedBookings
+    : recentBookings
+
+  // Statistics
+  const totalBookings = bookings.length
+
   const pendingBookings = bookings.filter(
-    booking => (booking.status || 'Pending').toLowerCase() === 'pending'
+    booking => booking.status?.toLowerCase() === 'pending'
   ).length
 
   const confirmedBookings = bookings.filter(
@@ -180,533 +110,1101 @@ function Dashboard() {
     booking => booking.status?.toLowerCase() === 'completed'
   ).length
 
-  const cancelledBookings = bookings.filter(
-    booking => booking.status?.toLowerCase() === 'cancelled'
-  ).length
+  // Get provider details
+  const getProvider = booking => {
+    return providers.find(
+      item => String(item.id) === String(booking.providerId)
+    )
+  }
+
+  const getProviderName = booking => {
+    const provider = getProvider(booking)
+
+    return (
+      booking.providerName ||
+      provider?.name ||
+      'Professional'
+    )
+  }
+
+  const getProviderCategory = booking => {
+    const provider = getProvider(booking)
+
+    return (
+      booking.category ||
+      booking.service ||
+      provider?.category ||
+      'Home Service'
+    )
+  }
+
+  const getProviderImage = booking => {
+    const provider = getProvider(booking)
+
+    return (
+      booking.providerImage ||
+      provider?.image ||
+      provider?.profileImage ||
+      provider?.photo ||
+      ''
+    )
+  }
+
+  const getStatusClass = status => {
+    switch (status?.toLowerCase()) {
+      case 'confirmed':
+        return 'status-confirmed'
+      case 'completed':
+        return 'status-completed'
+      case 'cancelled':
+        return 'status-cancelled'
+      default:
+        return 'status-pending'
+    }
+  }
 
   const statistics = [
     {
       title: 'Total Bookings',
-      count: bookings.length,
-      icon: 'bi-calendar-check',
-      color: 'primary',
-      description: 'All your service requests'
+      value: totalBookings,
+      icon: 'bi-calendar-check-fill',
+      color: 'blue',
+      description: 'All your bookings'
     },
     {
       title: 'Pending',
-      count: pendingBookings,
-      icon: 'bi-clock-history',
-      color: 'warning',
-      description: 'Waiting for confirmation'
+      value: pendingBookings,
+      icon: 'bi-clock-fill',
+      color: 'orange',
+      description: 'Awaiting confirmation'
     },
     {
       title: 'Confirmed',
-      count: confirmedBookings,
-      icon: 'bi-check-circle',
-      color: 'success',
-      description: 'Ready for service'
+      value: confirmedBookings,
+      icon: 'bi-patch-check-fill',
+      color: 'green',
+      description: 'Ready to serve'
     },
     {
       title: 'Completed',
-      count: completedBookings,
-      icon: 'bi-check2-all',
-      color: 'info',
+      value: completedBookings,
+      icon: 'bi-check-circle-fill',
+      color: 'purple',
       description: 'Successfully completed'
     }
   ]
 
-  // Booking status colors
-  const getStatusClass = (status) => {
+  // Expand all bookings and scroll to the section
+  const handleViewAll = () => {
+    setShowAllBookings(true)
 
-    switch ((status || 'Pending').toLowerCase()) {
-
-      case 'pending':
-        return 'bg-warning-subtle text-warning-emphasis'
-
-      case 'confirmed':
-        return 'bg-success-subtle text-success-emphasis'
-
-      case 'completed':
-        return 'bg-primary-subtle text-primary'
-
-      case 'cancelled':
-        return 'bg-danger-subtle text-danger'
-
-      default:
-        return 'bg-secondary-subtle text-secondary'
-
-    }
-
+    setTimeout(() => {
+      bookingsRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      })
+    }, 100)
   }
 
-  // Loading
+  // Collapse bookings
+  const handleShowLess = () => {
+    setShowAllBookings(false)
+
+    setTimeout(() => {
+      bookingsRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      })
+    }, 100)
+  }
+
   if (loading) {
     return (
-      <div className="container text-center py-5 my-5">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-        <p className="text-secondary mt-3">Loading your dashboard...</p>
-      </div>
-    )
-  }
-
-  // Error
-  if (error) {
-    return (
-      <div className="container py-5">
-        <div className="alert alert-danger rounded-4 p-4">
-          <i className="bi bi-exclamation-triangle-fill me-2"></i>
-          {error}
-
-          <button
-            className="btn btn-outline-danger btn-sm ms-3"
-            onClick={handleRefresh}
-            disabled={refreshing}
-          >
-            Retry
-          </button>
-        </div>
+      <div className="sc-dashboard-loading">
+        <div className="spinner-border text-primary"></div>
+        <p>Preparing your dashboard...</p>
       </div>
     )
   }
 
   return (
+    <div className="sc-dashboard-page">
 
-    <section className="container py-4 py-md-5">
+     
+<style>{`
 
-      {/* Welcome Section */}
+/* Hide Footer on Dashboard */
 
-      <div
-        className="rounded-4 p-4 p-md-5 mb-5 text-white shadow"
-        style={{
-          background: 'linear-gradient(120deg, #173b8f, #4361ee, #7057d9)'
-        }}
-      >
+body.dashboard-view-active footer,
+body.dashboard-view-active .footer,
+body.dashboard-view-active .sc-footer {
+  display: none !important;
+}
 
-        <div className="row align-items-center">
+/* Dashboard Main */
 
-          <div className="col-lg-8">
+.sc-dashboard-page {
+  min-height: calc(100vh - 75px);
+  padding: 28px 5% 40px;
+  background: #ffffff;
+  color: #172b4d;
+}
 
-            <span className="badge bg-white bg-opacity-25 text-white px-3 py-2 mb-3">
+.sc-dashboard-container {
+  max-width: 1400px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 27px;
+}
+
+/* Welcome Hero */
+
+.sc-dashboard-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 190px;
+  padding: 32px 40px;
+  border-radius: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(115deg, #075985, #0284c7, #38bdf8);
+  box-shadow: 0 15px 35px rgba(2, 132, 199, 0.18);
+  color: white;
+}
+
+.sc-dashboard-hero::before {
+  content: '';
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  border: 45px solid rgba(255,255,255,0.09);
+  right: 13%;
+  top: -175px;
+}
+
+.sc-dashboard-hero::after {
+  content: '';
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.09);
+  right: -35px;
+  bottom: -115px;
+}
+
+.sc-dashboard-hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.sc-dashboard-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 7px 13px;
+  border-radius: 30px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+  margin-bottom: 14px;
+}
+
+.sc-dashboard-hero h2 {
+  font-size: clamp(25px, 3vw, 36px);
+  font-weight: 800;
+  margin: 0 0 10px;
+  color: white;
+  letter-spacing: -0.7px;
+}
+
+.sc-dashboard-hero p {
+  font-size: 14px;
+  margin: 0;
+  color: rgba(255,255,255,0.9);
+}
+
+.sc-dashboard-hero-button {
+  position: relative;
+  z-index: 3;
+  background: white;
+  color: #0369a1;
+  padding: 14px 21px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 750;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: 0.25s;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+}
+
+.sc-dashboard-hero-button:hover {
+  background: #e0f2fe;
+  color: #075985;
+  transform: translateY(-3px);
+}
+
+/* Section Heading */
+
+.sc-dashboard-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+}
+
+.sc-dashboard-section-title h4 {
+  color: #102a43;
+  font-weight: 800;
+  font-size: 20px;
+  margin: 0;
+}
+
+.sc-dashboard-section-title p {
+  color: #8493a5;
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+
+.sc-dashboard-refresh {
+  border: 1px solid #bae6fd;
+  color: #0284c7;
+  background: white;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.sc-dashboard-refresh:hover {
+  background: #0284c7;
+  color: white;
+}
+
+/* Booking Overview Statistics */
+
+.sc-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.sc-dashboard-stats .sc-stat-card {
+  box-sizing: border-box;
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 17px;
+  border: 2px solid #38c2f8f5 !important;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 5px 20px rgba(15, 45, 75, 0.07);
+  transition: all 0.25s ease;
+  min-width: 0;
+}
+
+.sc-dashboard-stats .sc-stat-card:hover {
+  border: 2px solid #2002c7 !important;
+  transform: translateY(-5px);
+  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.15);
+}
+
+.sc-stat-icon {
+  width: 49px;
+  height: 49px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+
+.sc-stat-icon.blue {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.sc-stat-icon.orange {
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.sc-stat-icon.green {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.sc-stat-icon.purple {
+  background: #f3e8ff;
+  color: #9333ea;
+}
+
+.sc-stat-info h3 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #102a43;
+  margin: 0;
+}
+
+.sc-stat-info h6 {
+  font-size: 12px;
+  font-weight: 750;
+  color: #334e68;
+  margin: 3px 0;
+}
+
+.sc-stat-info small {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+/* Bookings Section */
+
+.sc-dashboard-bookings-section {
+  scroll-margin-top: 25px;
+}
+
+.sc-dashboard-bookings-panel {
+  background: white;
+  border: 1px solid #e8edf3;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 7px 25px rgba(15, 45, 75, 0.045);
+}
+
+.sc-dashboard-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.sc-dashboard-panel-heading h5 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #102a43;
+  margin: 0;
+}
+
+.sc-dashboard-panel-heading p {
+  color: #94a3b8;
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+
+.sc-dashboard-view-all {
+  border: none;
+  background: #e0f2fe;
+  color: #0284c7;
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 750;
+  transition: 0.2s;
+}
+
+.sc-dashboard-view-all:hover {
+  background: #0284c7;
+  color: white;
+}
+
+/* Professional Booking Cards */
+
+.sc-booking-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.sc-booking-card {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid #38bdf8;
+  border-radius: 20px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 5px 18px rgba(15, 45, 75, 0.08);
+}
+
+.sc-booking-card:hover {
+  transform: translateY(-5px);
+  border-color: #1902c7;
+  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.18);
+}
+
+/* Card Header */
+
+.sc-booking-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 95px;
+  background: linear-gradient(120deg, #e0f2fe, #bae6fd, #f0f9ff);
+}
+
+.sc-booking-card-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 19px 18px;
+  min-height: 50px;
+}
+
+.sc-booking-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: white;
+  border: 4px solid white;
+  outline: 2px solid #7dd3fc;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 29px;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 5px 15px rgba(2, 132, 199, 0.12);
+}
+
+.sc-booking-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sc-booking-professional-info {
+  min-width: 0;
+}
+
+.sc-booking-professional-info h6 {
+  font-size: 16px;
+  color: #102a43;
+  font-weight: 800;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.sc-booking-professional-info p {
+  display: inline-flex;
+  align-items: center;
+  background: white;
+  color: #0284c7;
+  border: 1px solid #bae6fd;
+  border-radius: 30px;
+  padding: 5px 11px;
+  font-size: 10px;
+  font-weight: 750;
+  margin: 0;
+}
+
+/* Booking Information */
+
+.sc-booking-divider {
+  border: 0;
+  border-top: 1px solid #edf2f7;
+  margin: 0 19px 15px;
+}
+
+.sc-booking-details {
+  padding: 0 19px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.sc-booking-detail {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #526579;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.sc-booking-detail i {
+  width: 31px;
+  height: 31px;
+  border-radius: 10px;
+  background: #f0f9ff;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* Card Footer */
+
+.sc-booking-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 19px;
+  padding: 14px 19px;
+  background: #f8fbfd;
+  border-top: 1px solid #edf2f7;
+}
+
+.sc-booking-reference {
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.sc-dashboard-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 30px;
+  padding: 7px 11px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-pending {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.status-confirmed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-completed {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-cancelled {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Empty State */
+
+.sc-dashboard-empty {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #64748b;
+}
+
+.sc-dashboard-empty i {
+  font-size: 42px;
+  color: #38bdf8;
+  margin-bottom: 12px;
+}
+
+.sc-dashboard-empty h6 {
+  font-weight: 800;
+  color: #102a43;
+  font-size: 16px;
+}
+
+.sc-dashboard-empty p {
+  font-size: 12px;
+  margin-bottom: 15px;
+}
+
+/* Quick Action Cards */
+
+.sc-dashboard-quick-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+  padding: 8px 5px;
+  overflow: visible;
+}
+
+.sc-dashboard-quick-section .sc-dashboard-action {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 95px;
+  padding: 19px;
+  border: 2px solid #38bdf8 !important;
+  border-radius: 16px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: #1e293b;
+  box-shadow: 0 5px 18px rgba(15, 45, 75, 0.08);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  transform: none !important;
+  cursor: pointer;
+}
+
+.sc-dashboard-quick-section .sc-dashboard-action:hover {
+  border: 2px solid #0220c7 !important;
+  box-shadow: 0 8px 22px rgba(2, 132, 199, 0.16);
+  transform: none !important;
+}
+
+.sc-dashboard-quick-section .sc-dashboard-action-icon {
+  width: 45px;
+  height: 45px;
+  min-width: 45px;
+  border-radius: 13px;
+  background: #e0f2fe;
+  color: #0284c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.sc-dashboard-quick-section .sc-dashboard-action h6 {
+  color: #102a43;
+  font-size: 13px;
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+
+.sc-dashboard-quick-section .sc-dashboard-action p {
+  color: #64748b;
+  font-size: 11px;
+  margin: 0;
+}
+
+.sc-dashboard-quick-section .sc-dashboard-action-arrow {
+  margin-left: auto;
+  color: #0284c7;
+  font-size: 18px;
+}
+
+/* Loading */
+
+.sc-dashboard-loading {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #0284c7;
+}
+
+.sc-dashboard-loading p {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Error */
+
+.sc-dashboard-error {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  padding: 12px 15px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+/* Tablet Responsive */
+
+@media (max-width: 1000px) {
+
+  .sc-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sc-booking-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 650px) {
+
+  .sc-dashboard-page {
+    padding: 18px 15px 30px;
+  }
+
+  .sc-dashboard-container {
+    gap: 21px;
+  }
+
+  .sc-dashboard-hero {
+    padding: 25px 22px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .sc-dashboard-hero h2 {
+    font-size: 25px;
+  }
+
+  .sc-dashboard-hero p {
+    line-height: 1.6;
+  }
+
+  .sc-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sc-dashboard-stats .sc-stat-card {
+    padding: 12px;
+    gap: 9px;
+    border-width: 3px !important;
+  }
+
+  .sc-stat-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+
+  .sc-stat-info h3 {
+    font-size: 21px;
+  }
+
+  .sc-stat-info h6 {
+    font-size: 11px;
+  }
+
+  .sc-stat-info small {
+    font-size: 9px;
+  }
+
+  .sc-dashboard-bookings-panel {
+    padding: 16px;
+  }
+
+  .sc-booking-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .sc-dashboard-panel-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .sc-dashboard-quick-section {
+    grid-template-columns: 1fr;
+    padding: 5px 2px;
+  }
+
+}
+  .sc-dashboard-stats .sc-stat-card,
+.sc-booking-card,
+.sc-dashboard-quick-section .sc-dashboard-action {
+  border-width: 1px !important;
+}
+
+`}</style>
+
+
+      <div className="sc-dashboard-container">
+
+        {/* Welcome Hero */}
+
+        <section className="sc-dashboard-hero">
+
+          <div className="sc-dashboard-hero-content">
+
+            <div className="sc-dashboard-tag">
+              <i className="bi bi-stars"></i>
               CUSTOMER DASHBOARD
-            </span>
+            </div>
 
-            <h2 className="fw-bold display-6 mb-3">
-              Welcome back, {loggedInUser?.name || 'Customer'}! 👋
+            <h2>
+              Welcome back, {loggedInUser?.name || 'Customer'}!
             </h2>
 
-            <p className="text-white-50 fs-6 mb-4">
-              Your home deserves the best care. Find trusted professionals
-              and manage all your service bookings in one place.
+            <p>
+              Your trusted home services are just one click away.
+              Manage your bookings with ease.
             </p>
 
-            <Link
-              to="/services"
-              className="btn btn-light text-primary fw-semibold rounded-pill px-4 py-2"
-            >
-              <i className="bi bi-search me-2"></i>
-              Book a Service
-            </Link>
-
           </div>
 
-          <div className="col-lg-4 text-center d-none d-lg-block">
+          <Link to="/services" className="sc-dashboard-hero-button">
+            <i className="bi bi-plus-circle-fill"></i>
+            Book a Service
+            <i className="bi bi-arrow-right"></i>
+          </Link>
 
-            <i
-              className="bi bi-house-heart-fill"
-              style={{
-                fontSize: '120px',
-                opacity: 0.85
-              }}
-            ></i>
+        </section>
 
+        {error && (
+          <div className="sc-dashboard-error">
+            <i className="bi bi-exclamation-circle me-2"></i>
+            {error}
           </div>
+        )}
 
-        </div>
+        {/* Statistics */}
 
-      </div>
+        <section>
 
-      {/* Audio Assistance */}
-
-      <div className="card border-0 shadow-sm rounded-4 mb-5">
-
-        <div className="card-body p-4 p-md-5">
-
-          <div className="d-flex align-items-center gap-3 mb-3">
-
-            <div className="bg-primary bg-opacity-10 rounded-4 p-3">
-              <i className="bi bi-volume-up-fill fs-2 text-primary"></i>
-            </div>
+          <div className="sc-dashboard-section-title">
 
             <div>
-              <h4 className="fw-bold mb-1">Audio Assistance</h4>
-              <p className="text-secondary mb-0">
-                Listen to instructions in your preferred language.
-              </p>
+              <h4>Your Booking Overview</h4>
+              <p>A quick look at your service activities.</p>
             </div>
+
+            <button
+              className="sc-dashboard-refresh"
+              onClick={refreshDashboard}
+              disabled={refreshing}
+            >
+              <i className="bi bi-arrow-clockwise me-1"></i>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
 
           </div>
 
-          <label className="form-label fw-semibold">
-            Choose your language
-          </label>
+          <div className="sc-dashboard-stats">
 
-          <div className="row g-2 mb-4">
+            {statistics.map((item, index) => (
+              <div className="sc-stat-card" key={index}>
 
-            {[
-              { name: 'English', code: 'en-IN' },
-              { name: 'తెలుగు', code: 'te-IN' },
-              { name: 'हिन्दी', code: 'hi-IN' }
-            ].map(item => (
+                <div className={`sc-stat-icon ${item.color}`}>
+                  <i className={`bi ${item.icon}`}></i>
+                </div>
 
-              <div className="col-4" key={item.code}>
-
-                <button
-                  type="button"
-                  className={`btn w-100 py-3 ${
-                    audioLanguage === item.code
-                      ? 'btn-primary'
-                      : 'btn-outline-primary'
-                  }`}
-                  onClick={() => {
-                    stopAudio()
-                    setAudioLanguage(item.code)
-                  }}
-                  disabled={isSpeaking}
-                >
-                  {item.name}
-                </button>
+                <div className="sc-stat-info">
+                  <h3>{item.value}</h3>
+                  <h6>{item.title}</h6>
+                  <small>{item.description}</small>
+                </div>
 
               </div>
-
             ))}
 
           </div>
 
-          <div className="d-flex flex-wrap gap-3">
+        </section>
 
-            <button
-              type="button"
-              className="btn btn-primary btn-lg rounded-pill px-4"
-              onClick={playAudioInstructions}
-              disabled={isSpeaking}
-            >
-              <i className="bi bi-volume-up-fill me-2"></i>
-              Listen to Instructions
-            </button>
+        {/* Booked Professionals */}
 
-            {isSpeaking && (
+        <section
+          className="sc-dashboard-bookings-section"
+          ref={bookingsRef}
+        >
 
-              <button
-                type="button"
-                className="btn btn-danger btn-lg rounded-pill px-4"
-                onClick={stopAudio}
-              >
-                <i className="bi bi-stop-fill me-2"></i>
-                Stop Audio
-              </button>
+          <div className="sc-dashboard-bookings-panel">
+
+            <div className="sc-dashboard-panel-heading">
+
+              <div>
+                <h5>
+                  <i className="bi bi-people-fill me-2" style={{ color: '#0284c7' }}></i>
+                  {showAllBookings ? 'All Your Bookings' : 'Recently Booked Professionals'}
+                </h5>
+
+                <p>
+                  {showAllBookings
+                    ? `Showing all ${bookings.length} booked professionals`
+                    : 'Your latest service bookings'}
+                </p>
+              </div>
+
+              {bookings.length > 3 && (
+                <button
+                  className="sc-dashboard-view-all"
+                  onClick={showAllBookings ? handleShowLess : handleViewAll}
+                >
+                  {showAllBookings ? (
+                    <>
+                      Show Less <i className="bi bi-chevron-up ms-1"></i>
+                    </>
+                  ) : (
+                    <>
+                      View All <i className="bi bi-arrow-right ms-1"></i>
+                    </>
+                  )}
+                </button>
+              )}
+
+            </div>
+
+            {displayedBookings.length > 0 ? (
+
+              <div className="sc-booking-cards">
+
+                {displayedBookings.map(booking => {
+
+                  const providerImage = getProviderImage(booking)
+
+                  return (
+                    <article className="sc-booking-card" key={booking.id}>
+
+                      <div className="sc-booking-card-top">
+
+                        <div className="sc-booking-avatar">
+
+                          {providerImage ? (
+                            <img
+                              src={providerImage}
+                              alt={getProviderName(booking)}
+                            />
+                          ) : (
+                            <i className="bi bi-person-fill"></i>
+                          )}
+
+                        </div>
+
+                        <div className="sc-booking-professional-info">
+
+                          <h6>{getProviderName(booking)}</h6>
+
+                          <p>{getProviderCategory(booking)}</p>
+
+                        </div>
+
+                      </div>
+
+                      <hr className="sc-booking-divider" />
+
+                      <div className="sc-booking-details">
+
+                        <div className="sc-booking-detail">
+                          <i className="bi bi-calendar3"></i>
+                          <span>
+                            {booking.bookingDate || 'Date not selected'}
+                          </span>
+                        </div>
+
+                        <div className="sc-booking-detail">
+                          <i className="bi bi-clock"></i>
+                          <span>
+                            {booking.bookingTime || 'Time not selected'}
+                          </span>
+                        </div>
+
+                        <div className="sc-booking-detail">
+                          <i className="bi bi-geo-alt"></i>
+                          <span>
+                            {booking.location || booking.address || 'Location not available'}
+                          </span>
+                        </div>
+
+                      </div>
+
+                      <div className="sc-booking-card-footer">
+
+                        <span className="sc-booking-reference">
+                          Booking #{booking.id}
+                        </span>
+
+                        <span className={`sc-dashboard-status ${getStatusClass(booking.status)}`}>
+                          {booking.status || 'Pending'}
+                        </span>
+
+                      </div>
+
+                    </article>
+                  )
+                })}
+
+              </div>
+
+            ) : (
+
+              <div className="sc-dashboard-empty">
+
+                <i className="bi bi-calendar2-plus"></i>
+
+                <h6>No bookings yet!</h6>
+
+                <p>
+                  Find a trusted professional and book your first service.
+                </p>
+
+                <Link to="/services" className="btn btn-primary btn-sm">
+                  Explore Services
+                </Link>
+
+              </div>
 
             )}
 
           </div>
 
-          <p className="text-secondary small mt-3 mb-0" aria-live="polite">
-            {isSpeaking
-              ? 'Audio instructions are playing...'
-              : 'Press Listen to Instructions whenever you need help.'}
-          </p>
+        </section>
 
-        </div>
+        {/* Quick Actions */}
 
-      </div>
+        <section className="sc-dashboard-quick-section">
 
-      {/* Dashboard Heading */}
+          <Link to="/search?view=cards" className="sc-dashboard-action">
 
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
-
-        <div>
-          <h3 className="fw-bold mb-1">Your Overview</h3>
-          <p className="text-secondary mb-0">
-            Track your home service bookings.
-          </p>
-        </div>
-
-        <button
-          className="btn btn-outline-primary rounded-pill px-4 mt-3 mt-md-0"
-          onClick={handleRefresh}
-          disabled={refreshing}
-        >
-          {refreshing ? (
-            <>
-              <span className="spinner-border spinner-border-sm me-2"></span>
-              Refreshing...
-            </>
-          ) : (
-            <>
-              <i className="bi bi-arrow-clockwise me-2"></i>
-              Refresh
-            </>
-          )}
-        </button>
-
-      </div>
-
-      {/* Statistics */}
-
-      <div className="row g-4 mb-5">
-
-        {statistics.map((item, index) => (
-
-          <div className="col-sm-6 col-xl-3" key={index}>
-
-            <div className="card border-0 shadow-sm rounded-4 h-100">
-
-              <div className="card-body p-4">
-
-                <div className="d-flex justify-content-between align-items-center mb-3">
-
-                  <div className={`bg-${item.color} bg-opacity-10 rounded-4 p-3`}>
-                    <i className={`bi ${item.icon} fs-3 text-${item.color}`}></i>
-                  </div>
-
-                  <i className="bi bi-graph-up-arrow text-secondary"></i>
-
-                </div>
-
-                <h2 className="fw-bold mb-1">{item.count}</h2>
-
-                <h6 className="fw-semibold mb-1">{item.title}</h6>
-
-                <p className="text-secondary small mb-0">
-                  {item.description}
-                </p>
-
-              </div>
-
+            <div className="sc-dashboard-action-icon">
+              <i className="bi bi-search"></i>
             </div>
-
-          </div>
-
-        ))}
-
-      </div>
-
-      {/* Functional Voice Booking */}
-
-      <div className="mb-5">
-        <VoiceBooking />
-      </div>
-
-      {/* Recent Bookings */}
-
-      <div className="card border-0 shadow-sm rounded-4 mb-5">
-
-        <div className="card-body p-3 p-md-4">
-
-          <div className="d-flex flex-wrap justify-content-between align-items-center mb-4">
 
             <div>
-              <h4 className="fw-bold mb-1">Recent Bookings</h4>
-              <p className="text-secondary small mb-0">
-                Your latest service requests.
-              </p>
+              <h6>Find Professionals</h6>
+              <p>Discover trusted service providers.</p>
             </div>
 
-            <Link
-              to="/bookings"
-              className="btn btn-outline-primary rounded-pill px-4 btn-sm mt-3 mt-md-0"
-            >
-              View All
-              <i className="bi bi-arrow-right ms-2"></i>
-            </Link>
+            <i className="bi bi-arrow-right sc-dashboard-action-arrow"></i>
 
-          </div>
+          </Link>
 
-          {bookings.length === 0 ? (
+          <button
+            type="button"
+            className="sc-dashboard-action text-start"
+            onClick={() => {
+              setShowAllBookings(true)
+              setTimeout(() => {
+                bookingsRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start'
+                })
+              }, 100)
+            }}
+          >
 
-            <div className="text-center py-5">
-
-              <div className="bg-light rounded-circle d-inline-flex p-4 mb-3">
-                <i className="bi bi-calendar-x display-5 text-secondary"></i>
-              </div>
-
-              <h5 className="fw-bold">No Bookings Yet</h5>
-
-              <p className="text-secondary mb-3">
-                You haven't booked any home services yet.
-              </p>
-
-              <Link to="/services" className="btn btn-primary rounded-pill px-4">
-                Explore Services
-                <i className="bi bi-arrow-right ms-2"></i>
-              </Link>
-
+            <div className="sc-dashboard-action-icon">
+              <i className="bi bi-calendar-check"></i>
             </div>
 
-          ) : (
-
-            <div className="table-responsive">
-
-              <table className="table align-middle">
-
-                <thead>
-                  <tr className="table-light">
-                    <th className="py-3">Professional</th>
-                    <th>Service</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-
-                  {[...bookings].reverse().slice(0, 5).map(booking => (
-
-                    <tr key={booking.id}>
-
-                      <td className="fw-semibold py-3">
-                        <i className="bi bi-person-circle text-primary me-2"></i>
-                        {booking.providerName || 'N/A'}
-                      </td>
-
-                      <td>
-                        <span className="badge bg-light text-dark border px-3 py-2">
-                          {booking.category || 'N/A'}
-                        </span>
-                      </td>
-
-                      <td>{booking.bookingDate || 'N/A'}</td>
-
-                      <td>{booking.bookingTime || 'N/A'}</td>
-
-                      <td>
-                        <span className={`badge rounded-pill px-3 py-2 ${getStatusClass(booking.status)}`}>
-                          {booking.status || 'Pending'}
-                        </span>
-                      </td>
-
-                    </tr>
-
-                  ))}
-
-                </tbody>
-
-              </table>
-
+            <div>
+              <h6>View My Bookings</h6>
+              <p>See all your booked professionals.</p>
             </div>
 
-          )}
+            <i className="bi bi-arrow-down sc-dashboard-action-arrow"></i>
 
-        </div>
+          </button>
+
+        </section>
 
       </div>
 
-      {/* Quick Actions */}
-
-      <div className="mb-4">
-
-        <h4 className="fw-bold mb-1">Quick Actions</h4>
-
-        <p className="text-secondary mb-4">
-          Access your important customer services quickly.
-        </p>
-
-        <div className="row g-4">
-
-          <div className="col-md-6">
-
-            <Link
-              to="/services"
-              className="card border-0 shadow-sm rounded-4 text-decoration-none h-100"
-            >
-
-              <div className="card-body p-4">
-
-                <div className="bg-primary bg-opacity-10 rounded-4 d-inline-flex p-3 mb-3">
-                  <i className="bi bi-search fs-3 text-primary"></i>
-                </div>
-
-                <h5 className="fw-bold text-dark">
-                  Find Professionals
-                </h5>
-
-                <p className="text-secondary small mb-0">
-                  Explore services and find trusted professionals near you.
-                </p>
-
-                <div className="text-primary fw-semibold mt-3">
-                  Explore Services
-                  <i className="bi bi-arrow-right ms-2"></i>
-                </div>
-
-              </div>
-
-            </Link>
-
-          </div>
-
-          <div className="col-md-6">
-
-            <Link
-              to="/bookings"
-              className="card border-0 shadow-sm rounded-4 text-decoration-none h-100"
-            >
-
-              <div className="card-body p-4">
-
-                <div className="bg-success bg-opacity-10 rounded-4 d-inline-flex p-3 mb-3">
-                  <i className="bi bi-calendar-check fs-3 text-success"></i>
-                </div>
-
-                <h5 className="fw-bold text-dark">
-                  My Bookings
-                </h5>
-
-                <p className="text-secondary small mb-0">
-                  View your bookings and check their latest status.
-                </p>
-
-                <div className="text-success fw-semibold mt-3">
-                  View Bookings
-                  <i className="bi bi-arrow-right ms-2"></i>
-                </div>
-
-              </div>
-
-            </Link>
-
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* Booking Summary */}
-
-      <div className="alert alert-light border rounded-4 p-3 p-md-4">
-
-        <div className="d-flex align-items-center gap-3">
-
-          <i className="bi bi-info-circle-fill text-primary fs-3"></i>
-
-          <div>
-            <h6 className="fw-bold mb-1">Your Booking Summary</h6>
-            <p className="text-secondary small mb-0">
-              You have {cancelledBookings} cancelled booking(s).
-              Visit My Bookings to see your complete booking history.
-            </p>
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-
+    </div>
   )
-
 }
 
 export default Dashboard
