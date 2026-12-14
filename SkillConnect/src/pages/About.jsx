@@ -2,315 +2,425 @@ import { Link } from 'react-router-dom'
 import './About.css'
 
 function About() {
+  const services = [
+    {
+      icon: 'bi-lightning-charge-fill',
+      title: 'Electrical',
+      description: 'Expert assistance',
+      image:
+        'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=600'
+    },
+    {
+      icon: 'bi-wrench-adjustable',
+      title: 'Plumbing',
+      description: 'Reliable solutions',
+      image:
+        'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=600'
+    },
+    {
+      icon: 'bi-stars',
+      title: 'Home Cleaning',
+      description: 'Care for your home',
+      image:
+        'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600'
+    },
+    {
+      icon: 'bi-hammer',
+      title: 'Carpentry',
+      description: 'Skilled workmanship',
+      image:
+        'https://images.unsplash.com/photo-1620626011761-996317b8d101?w=600'
+    }
+  ]
+
+  const steps = [
+    {
+      number: '01',
+      icon: 'bi-search',
+      title: 'Explore Services',
+      description:
+        'Browse service categories and find the work you need help with.'
+    },
+    {
+      number: '02',
+      icon: 'bi-person-check',
+      title: 'Choose a Professional',
+      description:
+        'Discover skilled professionals and review their details.'
+    },
+    {
+      number: '03',
+      icon: 'bi-calendar-check',
+      title: 'Book Your Service',
+      description:
+        'Book your preferred professional and manage your requests.'
+    }
+  ]
 
   const values = [
     {
       icon: 'bi-shield-check',
       title: 'Trust & Safety',
-      description: 'We aim to make finding and connecting with service professionals a reliable experience.'
+      description:
+        'Making it easier to discover professionals for your service needs.'
     },
     {
-      icon: 'bi-star',
+      icon: 'bi-award',
       title: 'Quality Service',
-      description: 'We help customers discover professionals who match their service requirements.'
+      description:
+        'Helping customers find professionals with suitable skills.'
     },
     {
-      icon: 'bi-clock',
+      icon: 'bi-lightning-charge',
       title: 'Convenience',
-      description: 'Find the services you need through one simple and accessible platform.'
+      description:
+        'Discover multiple home services through one simple platform.'
     },
     {
       icon: 'bi-people',
       title: 'Community',
-      description: 'We connect customers and skilled professionals to create valuable opportunities.'
+      description:
+        'Bringing customers and skilled professionals together.'
     }
   ]
 
   return (
-    <div className="about-page">
+    <main className="ss-about">
 
       {/* HERO SECTION */}
 
-      <section className="about-hero py-5">
-        <div className="container py-5">
-
+      <section className="ss-hero">
+        <div className="container ss-container">
           <div className="row align-items-center">
 
-            <div className="col-lg-7">
+            <div className="col-lg-6">
+              <div className="ss-hero-content">
 
-              <span className="about-badge">
-                <i className="bi bi-info-circle me-2"></i>
-                ABOUT SKILLCONNECT
-              </span>
+                <span className="ss-eyebrow">
+                  <i className="bi bi-stars"></i>
+                  ABOUT SKILLSERVICE
+                </span>
 
-              <h1 className="about-heading mt-4">
-                Connecting Skills,
-                <span> Creating Opportunities.</span>
-              </h1>
-
-              <p className="about-description mt-4">
-                SkillConnect is a platform designed to connect customers
-                with skilled professionals for their everyday service needs.
-                We make discovering and connecting with the right
-                professionals easier and more convenient.
-              </p>
-
-              <div className="d-flex gap-3 mt-4 flex-wrap">
-
-                <Link to="/services" className="btn btn-primary btn-lg">
-                  Explore Services
-                  <i className="bi bi-arrow-right ms-2"></i>
-                </Link>
-
-                <Link to="/register" className="btn btn-outline-primary btn-lg">
-                  Join SkillConnect
-                </Link>
-
-              </div>
-
-            </div>
-
-            <div className="col-lg-5 mt-5 mt-lg-0">
-
-              <div className="about-hero-card">
-
-                <div className="about-hero-icon">
-                  <i className="bi bi-people-fill"></i>
-                </div>
-
-                <h3>Skills Meet Opportunities</h3>
+                <h1>
+                  Making Everyday
+                  <br />
+                  Service Connections
+                  <span> Easier.</span>
+                </h1>
 
                 <p>
-                  Bringing customers and skilled professionals
-                  together through one platform.
+                  Find the right person for your home service needs.
+                  SkillService connects customers with skilled
+                  professionals, making everyday tasks simpler
+                  and more convenient.
                 </p>
 
-                <div className="about-hero-decoration">
-                  <i className="bi bi-tools"></i>
-                  <i className="bi bi-lightning-charge"></i>
-                  <i className="bi bi-house-check"></i>
+                <div className="ss-hero-buttons">
+                  <Link to="/services" className="ss-btn-primary">
+                    Explore Services
+                    <i className="bi bi-arrow-right"></i>
+                  </Link>
+
+                  <Link to="/register" className="ss-btn-outline">
+                    Join Our Community
+                    <i className="bi bi-arrow-up-right"></i>
+                  </Link>
+                </div>
+
+                <div className="ss-hero-trust">
+                  <i className="bi bi-shield-check"></i>
+                  <span>
+                    Connecting customers with skilled professionals.
+                  </span>
                 </div>
 
               </div>
-
-            </div>
-
-          </div>
-
-        </div>
-      </section>
-
-
-      {/* WHO WE ARE */}
-
-      <section className="about-who py-5">
-
-        <div className="container py-4">
-
-          <div className="row align-items-center">
-
-            <div className="col-lg-6 mb-4 mb-lg-0">
-
-              <span className="about-label">WHO WE ARE</span>
-
-              <h2 className="mt-3">
-                Making Service Connections Simple
-              </h2>
-
-              <p className="text-secondary mt-3">
-                Finding the right professional for everyday services
-                should not be complicated.
-              </p>
-
-              <p className="text-secondary">
-                SkillConnect brings customers and skilled professionals
-                together in one convenient platform. Whether you need
-                an electrician, plumber, carpenter, painter or other
-                service professional, our platform helps you discover
-                suitable service providers.
-              </p>
-
-              <p className="text-secondary">
-                Our goal is to simplify the way people discover
-                services while helping skilled professionals
-                connect with potential customers.
-              </p>
-
             </div>
 
             <div className="col-lg-6">
+              <div className="ss-hero-visual">
 
-              <div className="about-info-card">
+                <div className="ss-photo-grid">
 
-                <div className="about-info-icon">
-                  <i className="bi bi-house-heart-fill"></i>
+                  {services.map((service, index) => (
+                    <div
+                      className={`ss-photo-card ss-photo-${index + 1}`}
+                      key={service.title}
+                      style={{
+                        backgroundImage: `url("${service.image}")`
+                      }}
+                    >
+                      <div className="ss-photo-overlay">
+                        <i className={`bi ${service.icon}`}></i>
+                        <div>
+                          <strong>{service.title}</strong>
+                          <span>{service.description}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
                 </div>
 
-                <h3>Your Services, One Platform</h3>
+                <div className="ss-center-logo">
+                  <div className="ss-logo-icon">
+                    <i className="bi bi-house-heart-fill"></i>
+                  </div>
+                  <strong>SkillService</strong>
+                  <span>Connecting People</span>
+                </div>
 
-                <p>
-                  Discover professionals for your everyday needs
-                  without searching across multiple platforms.
-                </p>
+                <div className="ss-visual-decoration ss-decoration-one"></div>
+                <div className="ss-visual-decoration ss-decoration-two"></div>
 
               </div>
-
             </div>
 
           </div>
-
         </div>
-
       </section>
 
+      {/* WHO WE ARE */}
+
+     <section className="ss-who">
+  <div className="container ss-container">
+
+    {/* Separate Section Heading */}
+    <div className="ss-section-heading text-center mb-5">
+      <span className="ss-section-label">ABOUT SKILLSERVICE</span>
+      <h2>Who We Are</h2>
+    </div>
+
+    <div className="row align-items-center g-5">
+
+      {/* Image */}
+      <div className="col-lg-6">
+        <div className="ss-who-visual">
+
+          <img
+            src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900"
+            alt="Beautiful home interior"
+          />
+
+          <div className="ss-who-floating">
+            <div className="ss-who-floating-icon">
+              <i className="bi bi-house-check-fill"></i>
+            </div>
+            <div>
+              <strong>One Platform</strong>
+              <span>Multiple Home Services</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="col-lg-6">
+        <div className="ss-who-content">
+
+          <h2>
+            Bringing Skills
+            <span> & People Together.</span>
+          </h2>
+
+          <p>
+            Finding the right person for a home service
+            should not be complicated. SkillService makes
+            the process simple.
+          </p>
+
+          <p>
+            Customers can explore different service
+            categories, discover skilled professionals
+            and book services according to their needs.
+          </p>
+
+          <p>
+            Professionals can showcase their skills,
+            connect with customers and discover
+            new opportunities.
+          </p>
+
+          <div className="ss-who-highlight">
+            <i className="bi bi-lightbulb-fill"></i>
+            <div>
+              <strong>Our Approach</strong>
+              <span>
+                Making service discovery easy and accessible
+                for everyone.
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+      {/* HOW IT WORKS */}
+
+      <section className="ss-process">
+        <div className="container ss-container">
+
+          <div className="ss-section-heading">
+            <span className="ss-section-label">
+              SIMPLE & CONVENIENT
+            </span>
+            <h2>How SkillService Works</h2>
+            <p>
+              Three simple steps to connect with the right professional.
+            </p>
+          </div>
+
+          <div className="row g-4">
+
+            {steps.map((step) => (
+              <div className="col-md-4" key={step.number}>
+                <div className="ss-step-card">
+
+                  <span className="ss-step-number">
+                    {step.number}
+                  </span>
+
+                  <div className="ss-step-icon">
+                    <i className={`bi ${step.icon}`}></i>
+                  </div>
+
+                  <h3>{step.title}</h3>
+
+                  <p>{step.description}</p>
+
+                  <div className="ss-step-bottom">
+                    STEP {step.number}
+                    <i className="bi bi-arrow-up-right"></i>
+                  </div>
+
+                </div>
+              </div>
+            ))}
+
+          </div>
+        </div>
+      </section>
 
       {/* MISSION AND VISION */}
 
-      <section className="about-mission py-5">
+      <section className="ss-purpose">
+        <div className="container ss-container">
 
-        <div className="container py-4">
-
-          <div className="text-center mb-5">
-
-            <span className="about-label">OUR PURPOSE</span>
-
-            <h2 className="mt-3">
-              Our Mission & Vision
-            </h2>
-
-            <p className="text-secondary">
-              Building meaningful connections through skills and services.
+          <div className="ss-section-heading">
+            <span className="ss-section-label">
+              OUR PURPOSE
+            </span>
+            <h2>What Drives SkillService</h2>
+            <p>
+              Our mission and vision guide every connection we create.
             </p>
-
           </div>
 
           <div className="row g-4">
 
             <div className="col-md-6">
+              <div className="ss-purpose-card ss-mission">
 
-              <div className="about-purpose-card h-100">
-
-                <div className="purpose-icon">
+                <div className="ss-purpose-icon">
                   <i className="bi bi-bullseye"></i>
                 </div>
 
-                <h4>Our Mission</h4>
+                <span>OUR MISSION</span>
+
+                <h3>
+                  Creating Opportunities Through Skills
+                </h3>
 
                 <p>
-                  To simplify service discovery by connecting customers
-                  with skilled professionals and providing professionals
-                  with opportunities to showcase their skills.
+                  To simplify service discovery by connecting
+                  customers with skilled professionals and helping
+                  professionals showcase their abilities.
                 </p>
 
-              </div>
+                <i className="bi bi-arrow-up-right ss-purpose-arrow"></i>
 
+              </div>
             </div>
 
             <div className="col-md-6">
+              <div className="ss-purpose-card ss-vision">
 
-              <div className="about-purpose-card h-100">
-
-                <div className="purpose-icon">
+                <div className="ss-purpose-icon">
                   <i className="bi bi-eye"></i>
                 </div>
 
-                <h4>Our Vision</h4>
+                <span>OUR VISION</span>
+
+                <h3>
+                  A Connected Service Community
+                </h3>
 
                 <p>
-                  To build a trusted and accessible platform where
-                  customers can discover services and skilled
-                  professionals can grow their opportunities.
+                  To build an accessible platform where customers
+                  can discover services easily and professionals
+                  can grow through meaningful connections.
                 </p>
 
-              </div>
+                <i className="bi bi-arrow-up-right ss-purpose-arrow"></i>
 
+              </div>
             </div>
 
           </div>
-
         </div>
-
       </section>
 
+      {/* CORE VALUES */}
 
-      {/* OUR VALUES */}
+      <section className="ss-values">
+        <div className="container ss-container">
 
-      <section className="about-values py-5">
-
-        <div className="container py-4">
-
-          <div className="text-center mb-5">
-
-            <span className="about-label">WHAT WE BELIEVE IN</span>
-
-            <h2 className="mt-3">Our Core Values</h2>
-
-            <p className="text-secondary">
-              The principles that guide SkillConnect.
+          <div className="ss-section-heading">
+            <span className="ss-section-label">
+              WHAT MATTERS TO US
+            </span>
+            <h2>Our Core Values</h2>
+            <p>
+              The principles behind every connection we create.
             </p>
-
           </div>
 
           <div className="row g-4">
 
             {values.map((value, index) => (
+              <div className="col-sm-6 col-lg-3" key={value.title}>
+                <div className="ss-value-card">
 
-              <div className="col-sm-6 col-lg-3" key={index}>
+                  <div className="ss-value-top">
+                    <div className="ss-value-icon">
+                      <i className={`bi ${value.icon}`}></i>
+                    </div>
 
-                <div className="about-value-card h-100">
-
-                  <div className="value-icon">
-                    <i className={`bi ${value.icon}`}></i>
+                    <span>
+                      0{index + 1}
+                    </span>
                   </div>
 
-                  <h5>{value.title}</h5>
+                  <h3>{value.title}</h3>
 
                   <p>{value.description}</p>
 
+                  <div className="ss-value-line"></div>
+
                 </div>
-
               </div>
-
             ))}
 
           </div>
-
         </div>
-
       </section>
 
-
-      {/* CALL TO ACTION */}
-
-      <section className="about-cta py-5">
-
-        <div className="container py-4 text-center">
-
-          <h2>Ready to Connect?</h2>
-
-          <p>
-            Discover skilled professionals or showcase your skills
-            with SkillConnect.
-          </p>
-
-          <div className="d-flex justify-content-center gap-3 flex-wrap mt-4">
-
-            <Link to="/services" className="btn btn-light btn-lg">
-              Find a Professional
-              <i className="bi bi-arrow-right ms-2"></i>
-            </Link>
-
-            <Link to="/register" className="btn btn-outline-light btn-lg">
-              Get Started
-            </Link>
-
-          </div>
-
-        </div>
-
-      </section>
-
-    </div>
+    </main>
   )
 }
 
