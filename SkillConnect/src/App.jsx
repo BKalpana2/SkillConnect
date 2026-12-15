@@ -1,6 +1,9 @@
-import { Routes, Route } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
+import ProviderNavbar from './components/ProviderNavbar'
+
 import Home from './pages/Home'
 import ServiceCategories from './components/ServiceCategories'
 import HowItWorks from './components/HowItWorks'
@@ -9,6 +12,7 @@ import Footer from './components/Footer'
 
 import AddProfessional from './pages/AddProfessional'
 import ProviderDetails from './pages/ProviderDetails'
+import BookingChoice from './pages/BookingChoice'
 import Booking from './pages/Booking'
 import MyBookings from './pages/MyBookings'
 import EditProfessional from './pages/EditProfessional'
@@ -22,13 +26,46 @@ import About from './pages/About'
 import Contact from './pages/Contact'
 import SearchResults from './pages/SearchResults'
 import ProviderDashboard from './pages/ProviderDashboard'
+import VoiceBooking from './pages/VoiceBooking'
+
+function AppNavbar() {
+  const location = useLocation()
+
+  const [loggedInUser, setLoggedInUser] = useState(
+    JSON.parse(localStorage.getItem('loggedInUser') || 'null')
+  )
+
+  useEffect(() => {
+    const updateUser = () => {
+      setLoggedInUser(
+        JSON.parse(localStorage.getItem('loggedInUser') || 'null')
+      )
+    }
+
+    updateUser()
+
+    window.addEventListener('storage', updateUser)
+    window.addEventListener('loginStatusChanged', updateUser)
+
+    return () => {
+      window.removeEventListener('storage', updateUser)
+      window.removeEventListener('loginStatusChanged', updateUser)
+    }
+  }, [location.pathname])
+
+  return loggedInUser?.role === 'provider'
+    ? <ProviderNavbar />
+    : <Navbar />
+}
+
 
 function App() {
   return (
     <>
-      <Navbar />
+      <AppNavbar />
 
       <Routes>
+
         {/* Public Routes */}
 
         <Route
@@ -68,6 +105,7 @@ function App() {
           element={<ProviderDetails />}
         />
 
+
         {/* Guest Routes */}
 
         <Route
@@ -88,6 +126,7 @@ function App() {
           }
         />
 
+
         {/* Protected Routes */}
 
         <Route
@@ -99,8 +138,21 @@ function App() {
           }
         />
 
+        {/* Booking Method Selection */}
+
         <Route
           path="/book/:id"
+          element={
+            <ProtectedRoute>
+              <BookingChoice />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Text Booking */}
+
+        <Route
+          path="/text-book/:id"
           element={
             <ProtectedRoute>
               <Booking />
@@ -143,6 +195,33 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+  path="/voice-book/:id"
+  element={
+    <ProtectedRoute>
+      <VoiceBooking />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/text-book/:id"
+  element={
+    <ProtectedRoute>
+      <Booking />
+    </ProtectedRoute>
+  }
+/>
+
+
+<Route
+  path="/voice-book/:id"
+  element={
+    <ProtectedRoute>
+      <VoiceBooking />
+    </ProtectedRoute>
+  }
+/>
       </Routes>
 
       <Footer />

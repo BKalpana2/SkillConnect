@@ -41,7 +41,7 @@
       "price": 350
     },
     {
-      "name": "kalyan kumar",
+      "name": "Robert",
       "category": "Electrician",
       "experience": 3,
       "location": "Hyderabad",
@@ -172,6 +172,60 @@
       "status": "Pending",
       "createdAt": "2026-12-12T08:58:54.657Z",
       "id": 7
+    },
+    {
+      "customerName": "demon",
+      "mobile": "9876543210",
+      "address": "Kukatpally Hyderabad",
+      "bookingDate": "2026-12-15",
+      "bookingTime": "10:00",
+      "requirements": "fan repair",
+      "userId": 2,
+      "userName": "demon",
+      "userEmail": "demon@gmail.com",
+      "providerId": "YV9uHy5",
+      "providerName": "Robert",
+      "category": "Electrician",
+      "price": 600,
+      "status": "Pending",
+      "createdAt": "2026-12-14T16:11:28.668Z",
+      "id": 8
+    },
+    {
+      "customerName": "demon",
+      "mobile": "9876543210",
+      "address": "Atchampet,hyderabad",
+      "bookingDate": "2026-12-14",
+      "bookingTime": "21:56",
+      "requirements": "fan",
+      "userId": 2,
+      "userName": "demon",
+      "userEmail": "demon@gmail.com",
+      "providerId": "YV9uHy5",
+      "providerName": "Robert",
+      "category": "Electrician",
+      "price": 600,
+      "status": "Pending",
+      "createdAt": "2026-12-14T16:24:08.938Z",
+      "id": 9
+    },
+    {
+      "customerName": "demon",
+      "mobile": "9876543210",
+      "address": "Atchampet,hyderabad",
+      "bookingDate": "2026-12-26",
+      "bookingTime": "21:01",
+      "requirements": "fan",
+      "userId": 2,
+      "userName": "demon",
+      "userEmail": "demon@gmail.com",
+      "providerId": "YV9uHy5",
+      "providerName": "Robert",
+      "category": "Electrician",
+      "price": 600,
+      "status": "Pending",
+      "createdAt": "2026-12-14T16:28:11.097Z",
+      "id": 10
     }
   ],
   "users": [
@@ -180,6 +234,7 @@
       "email": "robert@gmail.com",
       "phone": "8765432198",
       "password": "robert@123",
+      "role": "provider",
       "id": 1
     },
     {
@@ -187,6 +242,7 @@
       "email": "demon@gmail.com",
       "phone": "9876543210",
       "password": "Demon@123",
+      "role": "customer",
       "id": 2
     },
     {
@@ -194,6 +250,7 @@
       "email": "kalyan@123gmail.com",
       "phone": "9871234560",
       "password": "Kkalyan123",
+      "role": "customer",
       "id": 3
     },
     {
@@ -201,6 +258,7 @@
       "email": "kalyan@gmail.com",
       "phone": "9871234560",
       "password": "Kalyan@123",
+      "role": "provider",
       "id": 4
     }
   ],
