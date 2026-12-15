@@ -1670,6 +1670,9 @@ const hasSearched =
       padding: 8px 11px;
     }
   }
+    body:has(.sc-search-page) footer {
+  display: none !important;
+}
 `}</style>
 
      <section className={`sc-search-page ${viewOnlyCards ? 'sc-cards-only' : ''}`}>

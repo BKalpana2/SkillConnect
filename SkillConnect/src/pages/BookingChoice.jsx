@@ -1,107 +1,145 @@
 import { useNavigate, useParams } from 'react-router-dom'
+import './BookingChoice.css'
 
 function BookingChoice() {
   const { id } = useParams()
   const navigate = useNavigate()
 
   return (
-    <section className="container py-5">
-      <div className="text-center mb-5">
-        <span className="text-primary fw-bold">SKILLCONNECT BOOKING</span>
-        <h2 className="fw-bold mt-2">How would you like to book?</h2>
-        <p className="text-secondary">
-          Choose the booking method that is comfortable for you.
-        </p>
-      </div>
+    <section className="sc-booking-choice-page">
 
-      <div className="row justify-content-center g-4">
-        <div className="col-md-5">
-          <div className="card border-0 shadow-sm rounded-4 h-100 p-4 text-center">
-            <div className="mb-3">
-              <i className="bi bi-pencil-square text-primary"
-                style={{ fontSize: '55px' }}></i>
+      <div className="booking-choice-container">
+
+        {/* Page Heading */}
+        <div className="booking-choice-heading">
+          <span className="booking-choice-badge">
+            <i className="bi bi-calendar-check me-2"></i>
+            SKILLCONNECT BOOKING
+          </span> 
+
+          <h2>How Would You Like to Book?</h2>
+
+        </div>
+
+        {/* Booking Cards */}
+        <div className="booking-choice-grid">
+
+          {/* Text Booking */}
+          <div className="booking-method-card text-method">
+
+            <div className="booking-card-top">
+              <div className="booking-method-icon">
+                <i className="bi bi-pencil-square"></i>
+              </div>
+
+              <span className="booking-method-label">
+                EASY & SIMPLE
+              </span>
             </div>
 
-            <h4 className="fw-bold">Text Booking</h4>
+            <h3>Text Booking</h3>
 
-            <p className="text-secondary">
-              Fill in your booking details using the form.
-              Review everything before confirming.
+            <p className="booking-method-description">
+              Prefer typing? Enter your booking details through
+              our simple form and review everything before confirming.
             </p>
 
-            <ul className="list-unstyled text-secondary text-start mx-auto">
-              <li className="mb-2">
-                <i className="bi bi-check-circle-fill text-success me-2"></i>
-                Enter details manually
-              </li>
-              <li className="mb-2">
-                <i className="bi bi-check-circle-fill text-success me-2"></i>
-                Select date and time
-              </li>
+            <div className="booking-method-divider"></div>
+
+            <h6 className="booking-features-title">
+              What you can do
+            </h6>
+
+            <ul className="booking-features">
               <li>
-                <i className="bi bi-check-circle-fill text-success me-2"></i>
-                Review and confirm
+                <i className="bi bi-check-circle-fill"></i>
+                Enter your booking details manually
+              </li>
+
+              <li>
+                <i className="bi bi-check-circle-fill"></i>
+                Select your preferred date and time
+              </li>
+
+              <li>
+                <i className="bi bi-check-circle-fill"></i>
+                Review details before confirmation
               </li>
             </ul>
 
             <button
-              className="btn btn-primary w-100 mt-auto py-2"
+              className="booking-method-button text-booking-button"
               onClick={() => navigate(`/text-book/${id}`)}
             >
               Continue with Text Booking
-              <i className="bi bi-arrow-right ms-2"></i>
+              <i className="bi bi-arrow-right"></i>
             </button>
-          </div>
-        </div>
 
-        <div className="col-md-5">
-          <div className="card border-0 shadow-sm rounded-4 h-100 p-4 text-center">
-            <div className="mb-3">
-              <i className="bi bi-mic-fill text-primary"
-                style={{ fontSize: '55px' }}></i>
+          </div>
+
+          {/* Voice Booking */}
+          <div className="booking-method-card voice-method">
+
+            <div className="booking-card-top">
+              <div className="booking-method-icon">
+                <i className="bi bi-mic-fill"></i>
+              </div>
+
+              <span className="booking-method-label">
+                ACCESSIBLE BOOKING
+              </span>
             </div>
 
-            <h4 className="fw-bold">Voice Booking</h4>
+            <h3>Voice Booking</h3>
 
-            <p className="text-secondary">
-              Speak your booking details instead of typing.
-              Your spoken details will be added to the form.
+            <p className="booking-method-description">
+              Prefer speaking? Simply tell us your booking details.
+              Our voice assistant helps you complete your booking.
             </p>
 
-            <ul className="list-unstyled text-secondary text-start mx-auto">
-              <li className="mb-2">
-                <i className="bi bi-check-circle-fill text-success me-2"></i>
-                English and Hindi support
-              </li>
-              <li className="mb-2">
-                <i className="bi bi-check-circle-fill text-success me-2"></i>
-                Speak your booking details
-              </li>
+            <div className="booking-method-divider"></div>
+
+            <h6 className="booking-features-title">
+              What you can do
+            </h6>
+
+            <ul className="booking-features">
               <li>
-                <i className="bi bi-check-circle-fill text-success me-2"></i>
-                Listen and confirm by voice
+                <i className="bi bi-check-circle-fill"></i>
+                English and Hindi language support
+              </li>
+
+              <li>
+                <i className="bi bi-check-circle-fill"></i>
+                Speak your booking details naturally
+              </li>
+
+              <li>
+                <i className="bi bi-check-circle-fill"></i>
+                Listen to details and confirm by voice
               </li>
             </ul>
 
             <button
-              className="btn btn-outline-primary w-100 mt-auto py-2"
+              className="booking-method-button voice-booking-button"
               onClick={() => navigate(`/voice-book/${id}`)}
             >
               Continue with Voice Booking
-              <i className="bi bi-arrow-right ms-2"></i>
+              <i className="bi bi-arrow-right"></i>
             </button>
-          </div>
-        </div>
-      </div>
 
-      <div className="text-center mt-4">
-        <button
-          className="btn btn-link text-secondary text-decoration-none"
-          onClick={() => navigate(`/provider/${id}`)}
-        >
-          <i className="bi bi-arrow-left me-2"></i>
-          Back to Professional Details
-        </button>
+          </div>
+
+        </div>
+
+        {/* Back Button */}
+        <div className="booking-choice-back">
+          <button onClick={() => navigate(`/provider/${id}`)}>
+            <i className="bi bi-arrow-left"></i>
+            Back to Professional Details
+          </button>
+        </div>
+
       </div>
     </section>
   )

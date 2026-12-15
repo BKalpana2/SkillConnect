@@ -465,3 +465,7 @@
     width: 100%;
   }
 }
+/* Hide footer only on Professional Details page */
+body:has(.pd-page) footer {
+  display: none !important;
+}

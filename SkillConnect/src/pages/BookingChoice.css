@@ -1,0 +1,323 @@
+
+/* =====================================
+   SKILLCONNECT - BOOKING CHOICE PAGE
+===================================== */
+
+.sc-booking-choice-page {
+  min-height: calc(100vh - 90px);
+  width: 100%;
+  padding: 5px 25px 20px;
+  background: linear-gradient(
+    135deg,
+    #f4faff 0%,
+    #ffffff 50%,
+    #edf7ff 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.booking-choice-container {
+  width: 100%;
+  max-width: 950px;
+  margin: 0 auto;
+}
+
+/* Heading */
+
+.booking-choice-heading {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.booking-choice-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #e4f2ff;
+  color: #0875df;
+  padding: 7px 16px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  margin-bottom: 12px;
+}
+
+.booking-choice-heading h2 {
+  color: #15365b;
+  font-size: clamp(25px, 4vw, 32px);
+  font-weight: 800;
+  margin-bottom: 8px;
+  letter-spacing: -0.7px;
+}
+
+.booking-choice-heading p {
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 590px;
+  margin: 0 auto;
+}
+
+/* Two Card Layout */
+
+.booking-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+/* Booking Cards */
+
+.booking-method-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 320px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e5edf6;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(35, 91, 145, 0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.booking-method-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 35px rgba(35, 91, 145, 0.15);
+}
+
+.text-method {
+  border-top: 4px solid #1684ed;
+}
+
+.voice-method {
+  border-top: 4px solid #0968d9;
+}
+
+/* Card Top */
+
+.booking-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.booking-method-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9f4ff;
+  color: #0878e6;
+  border-radius: 14px;
+  font-size: 24px;
+}
+
+.voice-method .booking-method-icon {
+  background: #e4f0ff;
+  color: #075fc4;
+}
+
+.booking-method-label {
+  background: #f0f7ff;
+  color: #0874d9;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  padding: 7px 10px;
+  border-radius: 20px;
+}
+
+/* Card Content */
+
+.booking-method-card h3 {
+  color: #17395f;
+  font-size: 21px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.booking-method-description {
+  color: #738197;
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 55px;
+  margin-bottom: 12px;
+}
+
+.booking-method-divider {
+  height: 1px;
+  width: 100%;
+  background: #eaf0f6;
+  margin-bottom: 14px;
+}
+
+.booking-features-title {
+  color: #263f5d;
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.booking-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+.booking-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #63748a;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.booking-features li i {
+  color: #16a579;
+  font-size: 14px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+/* Buttons */
+
+.booking-method-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.text-booking-button {
+  background: linear-gradient(135deg, #1689f5, #0865d7);
+  color: #ffffff;
+  box-shadow: 0 6px 15px rgba(8, 111, 220, 0.2);
+}
+
+.text-booking-button:hover {
+  background: linear-gradient(135deg, #0874df, #0754ba);
+  box-shadow: 0 9px 20px rgba(8, 111, 220, 0.3);
+  transform: translateY(-2px);
+}
+
+.voice-booking-button {
+  background: #ffffff;
+  color: #086bd2;
+  border: 1.5px solid #1682e9;
+}
+
+.voice-booking-button:hover {
+  background: #0874df;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(8, 111, 220, 0.2);
+  transform: translateY(-2px);
+}
+
+.booking-method-button i {
+  font-size: 15px;
+  transition: transform 0.25s ease;
+}
+
+.booking-method-button:hover i {
+  transform: translateX(4px);
+}
+
+/* Back Button */
+
+.booking-choice-back {
+  text-align: center;
+  margin-top: 18px;
+}
+
+.booking-choice-back button {
+  background: transparent;
+  border: none;
+  color: #718096;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.booking-choice-back button:hover {
+  color: #0874df;
+}
+
+.booking-choice-back button i {
+  margin-right: 8px;
+}
+
+/* Hide Footer Only On This Page */
+
+body:has(.sc-booking-choice-page) footer {
+  display: none !important;
+}
+
+/* Responsive Design */
+
+@media (max-width: 768px) {
+  .sc-booking-choice-page {
+    padding: 25px 18px 20px;
+  }
+
+  .booking-choice-heading {
+    margin-bottom: 22px;
+  }
+
+  .booking-choice-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    max-width: 450px;
+    margin: 0 auto;
+  }
+
+  .booking-method-card {
+    min-height: 0;
+    padding: 22px;
+  }
+
+  .booking-method-description {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .booking-method-card {
+    padding: 18px;
+  }
+
+  .booking-method-card h3 {
+    font-size: 19px;
+  }
+
+  .booking-method-label {
+    font-size: 8px;
+    padding: 6px 8px;
+  }
+
+  .booking-method-button {
+    font-size: 11px;
+  }
+}

@@ -1,6 +1,8 @@
+
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import API_URL from '../services/api'
+import './Booking.css'
 
 function Booking() {
   const { id } = useParams()
@@ -28,6 +30,7 @@ function Booking() {
   })
 
   const today = new Date()
+
   const minDate = [
     today.getFullYear(),
     String(today.getMonth() + 1).padStart(2, '0'),
@@ -166,9 +169,7 @@ function Booking() {
       await response.json()
       setSuccess(true)
     } catch (submitError) {
-      setMessage(
-        submitError.message || 'Something went wrong.'
-      )
+      setMessage(submitError.message || 'Something went wrong.')
       setMessageType('danger')
     } finally {
       setSubmitting(false)
@@ -177,19 +178,20 @@ function Booking() {
 
   if (loading) {
     return (
-      <div className="container text-center py-5">
+      <div className="sc-text-booking-page booking-state">
         <div className="spinner-border text-primary"></div>
-        <p className="mt-3">Loading booking details...</p>
+        <p>Loading booking details...</p>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="container text-center py-5">
-        <h3>{error}</h3>
+      <div className="sc-text-booking-page booking-state">
+        <i className="bi bi-exclamation-circle text-danger"></i>
+        <h4>{error}</h4>
         <button
-          className="btn btn-primary mt-3"
+          className="btn btn-primary"
           onClick={() => navigate('/')}
         >
           Back to Home
@@ -200,265 +202,281 @@ function Booking() {
 
   if (success) {
     return (
-      <div className="container text-center py-5">
-        <i className="bi bi-check-circle-fill text-success display-1"></i>
+      <div className="sc-text-booking-page booking-state">
+        <div className="booking-success-icon">
+          <i className="bi bi-check-lg"></i>
+        </div>
 
-        <h2 className="fw-bold mt-3">
-          Booking Successful!
-        </h2>
+        <h2>Booking Successful!</h2>
 
-        <p className="text-secondary">
+        <p>
           Your booking request has been submitted successfully.
         </p>
 
-        <button
-          className="btn btn-primary mt-3"
-          onClick={() => navigate('/')}
-        >
-          Back to Home
-        </button>
+        <div className="d-flex gap-2 flex-wrap justify-content-center">
+          <button
+            className="btn btn-primary"
+            onClick={() => navigate('/bookings')}
+          >
+            <i className="bi bi-calendar-check me-2"></i>
+            My Bookings
+          </button>
 
-        <button
-          className="btn btn-outline-primary mt-3 ms-2"
-          onClick={() => navigate('/bookings')}
-        >
-          My Bookings
-        </button>
+          <button
+            className="btn btn-outline-primary"
+            onClick={() => navigate('/')}
+          >
+            Back to Home
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
-    <section className="container py-5">
+    <section className="sc-text-booking-page">
 
-      {/* Page Heading */}
-      <div className="text-center mb-5">
-        <span className="text-primary fw-bold">
-          BOOK YOUR SERVICE
+      {/* Heading */}
+
+      <div className="text-booking-heading">
+        <span className="text-booking-badge">
+          <i className="bi bi-calendar-check me-2"></i>
+          SKILLCONNECT BOOKING
         </span>
 
-        <h2 className="fw-bold mt-2">
-          Complete Your Booking
-        </h2>
+        <h2>Complete Your Booking</h2>
 
-        <p className="text-secondary">
-          Enter your details below to book your preferred professional.
-        </p>
+        <p>Just a few details to schedule your service.</p>
       </div>
 
-      <div className="row justify-content-center">
-        <div className="col-lg-8">
+      <div className="text-booking-layout">
 
-          {/* Selected Professional */}
-          <div className="card border-0 shadow-sm mb-4 rounded-4">
-            <div className="card-body p-4">
+        {/* Left - Professional Details */}
 
-              <h5 className="fw-bold mb-3">
-                Selected Professional
-              </h5>
+        <aside className="booking-provider-card">
 
-              <div className="d-flex align-items-center gap-3">
+          <div className="booking-provider-top">
+            <span className="booking-section-label">
+              SELECTED PROFESSIONAL
+            </span>
 
-                <div className="provider-avatar">
-                  <i className="bi bi-person-fill"></i>
-                </div>
+            <div className="booking-provider-avatar">
+              <i className="bi bi-person-fill"></i>
+            </div>
 
-                <div>
-                  <h5 className="fw-bold mb-1">
-                    {provider.name}
-                  </h5>
+            <h4>{provider.name}</h4>
 
-                  <p className="text-primary mb-1">
-                    {provider.category}
-                  </p>
+            <span className="booking-provider-category">
+              {provider.category}
+            </span>
 
-                  <span className="text-secondary">
-                    {provider.experience} Years Experience
-                  </span>
-                </div>
+            <p className="booking-provider-experience">
+              <i className="bi bi-award me-2"></i>
+              {provider.experience} Years Experience
+            </p>
+          </div>
 
-              </div>
+          <div className="booking-provider-divider"></div>
 
-              <hr />
+          <div className="booking-price-box">
+            <span>Service Price</span>
+            <h3>₹{provider.price}</h3>
+          </div>
 
-              <h5 className="fw-bold">
-                Service Price: ₹{provider.price}
-              </h5>
+          <div className="booking-provider-note">
+            <i className="bi bi-shield-check"></i>
+            <span>
+              Review your details before confirming your booking.
+            </span>
+          </div>
 
+          <button
+            type="button"
+            className="booking-change-method"
+            onClick={() => navigate(`/book/${id}`)}
+          >
+            <i className="bi bi-arrow-left me-2"></i>
+            Change Booking Method
+          </button>
+
+        </aside>
+
+        {/* Right - Booking Form */}
+
+        <div className="booking-form-card">
+
+          <div className="booking-form-heading">
+            <div className="booking-form-heading-icon">
+              <i className="bi bi-pencil-square"></i>
+            </div>
+
+            <div>
+              <h4>Booking Information</h4>
+              <p>Enter your service details below.</p>
             </div>
           </div>
 
-          {/* Text Booking Form */}
-          <div className="card border-0 shadow-sm rounded-4">
-            <div className="card-body p-4">
+          {message && (
+            <div
+              className={`alert alert-${messageType} py-2 small`}
+              role="alert"
+            >
+              {message}
+            </div>
+          )}
 
-              <div className="d-flex align-items-center gap-2 mb-4">
-                <i className="bi bi-pencil-square fs-4 text-primary"></i>
+          <form onSubmit={submitBooking}>
 
-                <h4 className="fw-bold mb-0">
-                  Booking Information
-                </h4>
+            <div className="booking-form-grid">
+
+              {/* Customer Name */}
+
+              <div className="booking-field">
+                <label>
+                  Customer Name
+                </label>
+
+                <input
+                  type="text"
+                  className="form-control"
+                  value={formData.customerName}
+                  readOnly
+                />
               </div>
 
-              {message && (
-                <div
-                  className={`alert alert-${messageType}`}
-                  role="alert"
-                >
-                  {message}
-                </div>
+              {/* Mobile */}
+
+              <div className="booking-field">
+                <label>
+                  Mobile Number
+                </label>
+
+                <input
+                  type="tel"
+                  className="form-control"
+                  value={formData.mobile}
+                  readOnly
+                />
+              </div>
+
+              {/* Address */}
+
+              <div className="booking-field booking-field-full">
+                <label>
+                  Service Address <span>*</span>
+                </label>
+
+                <textarea
+                  name="address"
+                  className="form-control"
+                  rows="2"
+                  placeholder="Enter your complete service address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  required
+                  minLength="10"
+                />
+              </div>
+
+              {/* Date */}
+
+              <div className="booking-field">
+                <label>
+                  Booking Date <span>*</span>
+                </label>
+
+                <input
+                  type="date"
+                  name="bookingDate"
+                  className="form-control"
+                  value={formData.bookingDate}
+                  onChange={handleChange}
+                  min={minDate}
+                  required
+                />
+              </div>
+
+              {/* Time */}
+
+              <div className="booking-field">
+                <label>
+                  Booking Time <span>*</span>
+                </label>
+
+                  <input
+  type="text"
+  name="bookingTime"
+  placeholder="HH : MM"
+  value={formData.bookingTime}
+  onChange={handleChange}
+  onFocus={(e) => {
+    e.target.type = "time"
+  }}
+  onBlur={(e) => {
+    if (!e.target.value) e.target.type = "text"
+  }}
+  required
+/>
+               
+              </div>
+
+              {/* Requirements */}
+
+              <div className="booking-field booking-field-full">
+                <label>
+                  Additional Requirements
+                  <small>(Optional)</small>
+                </label>
+
+                <textarea
+                  name="requirements"
+                  className="form-control"
+                  rows="2"
+                  placeholder="Briefly describe the work you need..."
+                  value={formData.requirements}
+                  onChange={handleChange}
+                />
+              </div>
+
+            </div>
+
+            {/* Review */}
+
+            <div className="booking-review-box">
+              <i className="bi bi-clipboard-check"></i>
+
+              <div>
+                <strong>Ready to confirm?</strong>
+                <p>
+                  Check your address, date and time before submitting.
+                </p>
+              </div>
+            </div>
+
+            {/* Submit */}
+
+            <button
+              type="submit"
+              className="booking-confirm-button"
+              disabled={submitting}
+            >
+              {submitting ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-calendar-check me-2"></i>
+                  Confirm Booking
+                  <i className="bi bi-arrow-right ms-2"></i>
+                </>
               )}
+            </button>
 
-              <form onSubmit={submitBooking}>
-
-                {/* Customer Name */}
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">
-                    Customer Name
-                  </label>
-
-                  <input
-                    type="text"
-                    className="form-control bg-light"
-                    value={formData.customerName}
-                    readOnly
-                  />
-
-                  <small className="text-muted">
-                    Automatically filled from your account.
-                  </small>
-                </div>
-
-                {/* Mobile Number */}
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">
-                    Mobile Number
-                  </label>
-
-                  <input
-                    type="tel"
-                    className="form-control bg-light"
-                    value={formData.mobile}
-                    readOnly
-                  />
-
-                  <small className="text-muted">
-                    Automatically filled from your account.
-                  </small>
-                </div>
-
-                {/* Address */}
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">
-                    Service Address *
-                  </label>
-
-                  <textarea
-                    name="address"
-                    className="form-control"
-                    rows="3"
-                    placeholder="Enter your complete service address"
-                    value={formData.address}
-                    onChange={handleChange}
-                    required
-                    minLength="10"
-                  />
-                </div>
-
-                {/* Booking Date */}
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">
-                    Booking Date *
-                  </label>
-
-                  <input
-                    type="date"
-                    name="bookingDate"
-                    className="form-control"
-                    value={formData.bookingDate}
-                    onChange={handleChange}
-                    min={minDate}
-                    required
-                  />
-                </div>
-
-                {/* Booking Time */}
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">
-                    Booking Time *
-                  </label>
-
-                  <input
-                    type="time"
-                    name="bookingTime"
-                    className="form-control"
-                    value={formData.bookingTime}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                {/* Additional Requirements */}
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">
-                    Additional Requirements
-                  </label>
-
-                  <textarea
-                    name="requirements"
-                    className="form-control"
-                    rows="3"
-                    placeholder="Describe the work you need..."
-                    value={formData.requirements}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                {/* Review Booking */}
-                <div className="border rounded-4 p-3 mt-4">
-                  <h5 className="fw-bold mb-2">
-                    <i className="bi bi-clipboard-check text-primary me-2"></i>
-                    Review Your Booking
-                  </h5>
-
-                  <p className="text-secondary small mb-0">
-                    Please check your details before confirming your booking.
-                  </p>
-                </div>
-
-                {/* Submit */}
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-lg w-100 mt-4"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Submitting Booking...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-calendar-check me-2"></i>
-                      Confirm Booking
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary w-100 mt-2"
-                  onClick={() => navigate(`/book/${id}`)}
-                  disabled={submitting}
-                >
-                  Change Booking Method
-                </button>
-
-              </form>
-            </div>
-          </div>
-
+          </form>
         </div>
+
       </div>
     </section>
   )

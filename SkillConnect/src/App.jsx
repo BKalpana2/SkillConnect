@@ -58,16 +58,16 @@ function AppNavbar() {
     : <Navbar />
 }
 
-
 function App() {
+  const location = useLocation()
+
+  const hideFooter = location.pathname.startsWith('/text-book/')
+
   return (
     <>
       <AppNavbar />
 
       <Routes>
-
-        {/* Public Routes */}
-
         <Route
           path="/"
           element={
@@ -80,33 +80,11 @@ function App() {
           }
         />
 
-        <Route
-          path="/services"
-          element={<ServiceCategories />}
-        />
-
-        <Route
-          path="/search"
-          element={<SearchResults />}
-        />
-
-        <Route
-          path="/about"
-          element={<About />}
-        />
-
-        <Route
-          path="/contact"
-          element={<Contact />}
-        />
-
-        <Route
-          path="/provider/:id"
-          element={<ProviderDetails />}
-        />
-
-
-        {/* Guest Routes */}
+        <Route path="/services" element={<ServiceCategories />} />
+        <Route path="/search" element={<SearchResults />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/provider/:id" element={<ProviderDetails />} />
 
         <Route
           path="/login"
@@ -126,9 +104,6 @@ function App() {
           }
         />
 
-
-        {/* Protected Routes */}
-
         <Route
           path="/add-professional"
           element={
@@ -137,8 +112,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
-        {/* Booking Method Selection */}
 
         <Route
           path="/book/:id"
@@ -149,13 +122,20 @@ function App() {
           }
         />
 
-        {/* Text Booking */}
-
         <Route
           path="/text-book/:id"
           element={
             <ProtectedRoute>
               <Booking />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/voice-book/:id"
+          element={
+            <ProtectedRoute>
+              <VoiceBooking />
             </ProtectedRoute>
           }
         />
@@ -195,36 +175,9 @@ function App() {
             </ProtectedRoute>
           }
         />
-
-        <Route
-  path="/voice-book/:id"
-  element={
-    <ProtectedRoute>
-      <VoiceBooking />
-    </ProtectedRoute>
-  }
-/>
-<Route
-  path="/text-book/:id"
-  element={
-    <ProtectedRoute>
-      <Booking />
-    </ProtectedRoute>
-  }
-/>
-
-
-<Route
-  path="/voice-book/:id"
-  element={
-    <ProtectedRoute>
-      <VoiceBooking />
-    </ProtectedRoute>
-  }
-/>
       </Routes>
 
-      <Footer />
+      {!hideFooter && <Footer />}
     </>
   )
 }

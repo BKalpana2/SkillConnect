@@ -871,7 +871,10 @@ function MyBookings() {
           .sc-mb-cancel {
             transition: none;
           }
-        }
+        }body:has(.sc-mybookings-page) footer {
+  display: none !important;
+}
+
       `}</style>
 
       <main className="sc-mybookings-page">
