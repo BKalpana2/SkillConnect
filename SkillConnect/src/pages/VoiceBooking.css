@@ -106,9 +106,18 @@ body:has(.voice-booking-page) footer {
 .voice-assistant-card .voice-mic-circle,
 .voice-assistant-card h4,
 .voice-assistant-card .card-body > p,
-.voice-assistant-card .voice-example,
-.voice-assistant-card .voice-status {
+.voice-assistant-card .voice-example {
   display: none !important;
+}
+
+/* Show voice recognition status */
+.voice-assistant-card .voice-status {
+  display: block !important;
+  visibility: visible !important;
+  width: 100%;
+  color: #1764bd;
+  font-size: 12px;
+  text-align: center;
 }
 
 /* MIC BUTTON */
