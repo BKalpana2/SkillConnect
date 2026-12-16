@@ -1,0 +1,148 @@
+.sc-login-page {
+  min-height: calc(100vh - 65px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f5f9ff;
+}
+
+.sc-login-container {
+  width: 100%;
+  max-width: 950px;
+  min-height: 520px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 70, 150, 0.1);
+}
+
+/* Left panel */
+.sc-login-left {
+  background: linear-gradient(135deg, #0878df, #0755b5);
+  color: white;
+  padding: 35px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.sc-login-left h2 {
+  font-size: 27px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.sc-login-left p {
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+
+.sc-login-left img {
+  width: 100%;
+  max-width: 300px;
+  max-height: 230px;
+  object-fit: contain;
+  margin: 10px 0;
+}
+
+.sc-login-features {
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* Right panel */
+.sc-login-right {
+  padding: 45px 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sc-login-right h2 {
+  font-size: 27px;
+  font-weight: 700;
+  color: #164b85;
+  margin-bottom: 5px;
+}
+
+.sc-login-right p {
+  color: #777;
+  font-size: 14px;
+  margin-bottom: 22px;
+}
+
+.sc-login-form-group {
+  margin-bottom: 16px;
+}
+
+.sc-login-form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.sc-login-form-group input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #d5dfeb;
+  border-radius: 7px;
+  outline: none;
+}
+
+.sc-login-form-group input:focus {
+  border-color: #0878df;
+  box-shadow: 0 0 0 2px rgba(8, 120, 223, 0.1);
+}
+
+.sc-login-button {
+  width: 100%;
+  padding: 11px;
+  background: #0878df;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.sc-login-button:hover {
+  background: #0755b5;
+}
+
+.sc-login-register {
+  text-align: center;
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .sc-login-container {
+    max-width: 430px;
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .sc-login-left {
+    padding: 20px;
+  }
+
+  .sc-login-left img {
+    max-width: 180px;
+    max-height: 120px;
+  }
+
+  .sc-login-features {
+    display: none;
+  }
+
+  .sc-login-right {
+    padding: 28px 25px;
+  }
+}

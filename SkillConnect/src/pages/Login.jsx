@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import heroImage from '../assets/skillconnect-hero.png'
+import './Login.css'
 
 function Login() {
-
   const navigate = useNavigate()
 
   const [user, setUser] = useState({
@@ -13,22 +14,18 @@ function Login() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
-  // Handle input changes
   const handleChange = (event) => {
-
     const { name, value } = event.target
 
     setUser({
       ...user,
       [name]: value
     })
-
   }
 
-  // Handle login form
   const handleSubmit = async (event) => {
-
     event.preventDefault()
 
     setError('')
@@ -40,7 +37,6 @@ function Login() {
     }
 
     try {
-
       setLoading(true)
 
       const response = await fetch('http://localhost:3000/users')
@@ -52,20 +48,15 @@ function Login() {
       const users = await response.json()
 
       const loggedInUser = users.find((registeredUser) => {
-
         return (
           registeredUser.email === user.email.trim().toLowerCase() &&
           registeredUser.password === user.password
         )
-
       })
 
       if (loggedInUser) {
-
-        // Existing accounts without a role are treated as customers
         const userRole = loggedInUser.role || 'customer'
 
-        // Prepare login information
         const loginData = {
           id: loggedInUser.id,
           name: loggedInUser.name,
@@ -74,7 +65,6 @@ function Login() {
           role: userRole
         }
 
-        // Store login information
         localStorage.setItem('isLoggedIn', 'true')
 
         localStorage.setItem(
@@ -82,22 +72,16 @@ function Login() {
           JSON.stringify(loginData)
         )
 
-        // Notify Navbar about login changes
         window.dispatchEvent(new Event('loginStatusChanged'))
 
         setSuccess(`Welcome back, ${loggedInUser.name}!`)
 
-        console.log('Logged In User:', loginData)
-
-        // Clear form
         setUser({
           email: '',
           password: ''
         })
 
-        // Navigate according to role
         setTimeout(() => {
-
           if (userRole === 'customer') {
             navigate('/dashboard')
           } else if (userRole === 'provider') {
@@ -107,142 +91,211 @@ function Login() {
           } else {
             navigate('/')
           }
-
         }, 800)
 
       } else {
-
         setError('Invalid email or password. Please try again.')
-
       }
 
     } catch (error) {
-
       setError(error.message)
 
     } finally {
-
       setLoading(false)
-
     }
-
   }
 
   return (
+    <section className="sc-login-page">
 
-    <section className="container py-5">
+      <div className="sc-login-container">
 
-      <div className="row justify-content-center">
+        {/* LEFT SIDE - PROJECT IMAGE */}
 
-        <div className="col-lg-5 col-md-7">
+        <div className="sc-login-left">
 
-          <div className="card border-0 shadow-lg rounded-4">
+          <div className="sc-login-image-content">
 
-            <div className="card-body p-4 p-md-5">
+            <div className="sc-login-brand">
+              <i className="bi bi-tools"></i>
+              <span>SkillConnect</span>
+            </div>
 
-              <div className="text-center mb-4">
+            <h1>
+              Find the Right Professional for Every Job
+            </h1>
 
-                <div className="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
-                  <i className="bi bi-person-circle fs-2 text-primary"></i>
-                </div>
+            <p>
+              Connect with trusted service professionals and
+              book reliable home services with ease.
+            </p>
 
-                <h2 className="fw-bold">
-                  Welcome Back!
-                </h2>
+            <div className="sc-login-features">
 
-                <p className="text-secondary">
-                  Login to continue with SkillConnect.
-                </p>
-
+              <div>
+                <i className="bi bi-check-circle-fill"></i>
+                Trusted Professionals
               </div>
 
-              {error && (
-                <div className="alert alert-danger">
-                  <i className="bi bi-exclamation-circle me-2"></i>
-                  {error}
-                </div>
-              )}
+              <div>
+                <i className="bi bi-check-circle-fill"></i>
+                Easy Online Booking
+              </div>
 
-              {success && (
-                <div className="alert alert-success">
-                  <i className="bi bi-check-circle me-2"></i>
-                  {success}
-                </div>
-              )}
+              <div>
+                <i className="bi bi-check-circle-fill"></i>
+                Convenient Voice Booking
+              </div>
 
-              <form onSubmit={handleSubmit}>
+            </div>
 
-                <div className="mb-3">
+            <div className="sc-login-illustration">
+              <img
+                src={heroImage}
+                alt="SkillConnect home service professionals"
+              />
+            </div>
 
-                  <label className="form-label fw-semibold">
-                    Email Address
-                  </label>
+          </div>
+
+        </div>
+
+
+        {/* RIGHT SIDE - LOGIN FORM */}
+
+        <div className="sc-login-right">
+
+          <div className="sc-login-form-container">
+
+            <div className="sc-login-mobile-brand">
+              <i className="bi bi-tools"></i>
+              SkillConnect
+            </div>
+
+            <div className="sc-login-heading">
+
+              <div className="sc-login-icon">
+                <i className="bi bi-person-circle"></i>
+              </div>
+
+              <h2>Welcome Back!</h2>
+
+              <p>
+                Login to continue with SkillConnect.
+              </p>
+
+            </div>
+
+            {error && (
+              <div className="alert alert-danger sc-login-alert">
+                <i className="bi bi-exclamation-circle me-2"></i>
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="alert alert-success sc-login-alert">
+                <i className="bi bi-check-circle me-2"></i>
+                {success}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit}>
+
+              {/* EMAIL */}
+
+              <div className="sc-login-field">
+
+                <label>Email Address</label>
+
+                <div className="sc-login-input-wrapper">
+
+                  <i className="bi bi-envelope"></i>
 
                   <input
                     type="email"
                     name="email"
-                    className="form-control form-control-lg"
                     placeholder="Enter your email"
                     value={user.email}
                     onChange={handleChange}
+                    autoComplete="email"
                   />
 
                 </div>
-
-                <div className="mb-4">
-
-                  <label className="form-label fw-semibold">
-                    Password
-                  </label>
-
-                  <input
-                    type="password"
-                    name="password"
-                    className="form-control form-control-lg"
-                    placeholder="Enter your password"
-                    value={user.password}
-                    onChange={handleChange}
-                  />
-
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-lg w-100 rounded-3"
-                  disabled={loading}
-                >
-
-                  {loading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Logging In...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-box-arrow-in-right me-2"></i>
-                      Login
-                    </>
-                  )}
-
-                </button>
-
-              </form>
-
-              <div className="text-center mt-4">
-
-                <span className="text-secondary">
-                  Don't have an account?
-                </span>
-
-                <Link
-                  to="/register"
-                  className="text-primary fw-semibold text-decoration-none ms-1"
-                >
-                  Register
-                </Link>
 
               </div>
 
+
+              {/* PASSWORD */}
+
+              <div className="sc-login-field">
+
+                <label>Password</label>
+
+                <div className="sc-login-input-wrapper">
+
+                  <i className="bi bi-lock"></i>
+
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    placeholder="Enter your password"
+                    value={user.password}
+                    onChange={handleChange}
+                    autoComplete="current-password"
+                  />
+
+                  <button
+                    type="button"
+                    className="sc-password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                  </button>
+
+                </div>
+
+              </div>
+
+
+              {/* LOGIN BUTTON */}
+
+              <button
+                type="submit"
+                className="sc-login-button"
+                disabled={loading}
+              >
+
+                {loading ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm me-2"></span>
+                    Logging In...
+                  </>
+                ) : (
+                  <>
+                    Login
+                    <i className="bi bi-arrow-right ms-2"></i>
+                  </>
+                )}
+
+              </button>
+
+            </form>
+
+
+            <div className="sc-login-register">
+
+              <span>Don't have an account?</span>
+
+              <Link to="/register">
+                Create Account
+              </Link>
+
+            </div>
+
+            <div className="sc-login-footer-text">
+              Your trusted partner for home services.
             </div>
 
           </div>
@@ -252,9 +305,7 @@ function Login() {
       </div>
 
     </section>
-
   )
-
 }
 
 export default Login
