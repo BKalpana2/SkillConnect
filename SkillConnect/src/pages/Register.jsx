@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import './Register.css'
 
 function Register() {
-
   const [user, setUser] = useState({
     name: '',
     email: '',
@@ -14,22 +14,16 @@ function Register() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const handleChange = (event) => {
-
     const { name, value } = event.target
-
-    setUser({
-      ...user,
-      [name]: value
-    })
-
+    setUser({ ...user, [name]: value })
   }
 
   const handleSubmit = async (event) => {
-
     event.preventDefault()
-
     setError('')
     setSuccess('')
 
@@ -60,10 +54,8 @@ function Register() {
     }
 
     try {
-
       setLoading(true)
 
-      // New users are registered as Customers by default
       const newUser = {
         name: user.name.trim(),
         email: user.email.trim().toLowerCase(),
@@ -84,9 +76,7 @@ function Register() {
         throw new Error('Registration failed. Please try again.')
       }
 
-      const data = await response.json()
-
-      console.log('Registered User:', data)
+      await response.json()
 
       setSuccess('Customer account created successfully!')
 
@@ -99,195 +89,158 @@ function Register() {
       })
 
     } catch (error) {
-
       setError(error.message)
-
     } finally {
-
       setLoading(false)
-
     }
-
   }
 
   return (
+    <section className="sc-register-page">
+      <div className="sc-register-card">
 
-    <section className="container py-5">
+        <div className="sc-register-header">
+          <div className="sc-register-icon">
+            <i className="bi bi-person-plus-fill"></i>
+          </div>
 
-      <div className="row justify-content-center">
+          <h2>Create Your Account</h2>
+          <p>Join SkillConnect and book trusted professionals.</p>
+        </div>
 
-        <div className="col-lg-6 col-md-8">
+        {error && (
+          <div className="sc-register-alert error">
+            <i className="bi bi-exclamation-circle-fill"></i>
+            {error}
+          </div>
+        )}
 
-          <div className="card border-0 shadow-lg rounded-4">
+        {success && (
+          <div className="sc-register-alert success">
+            <i className="bi bi-check-circle-fill"></i>
+            {success}
+          </div>
+        )}
 
-            <div className="card-body p-4 p-md-5">
+        <form onSubmit={handleSubmit}>
+          <div className="sc-register-grid">
 
-              <div className="text-center mb-4">
-
-                <div className="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
-                  <i className="bi bi-person-plus-fill fs-2 text-primary"></i>
-                </div>
-
-                <h2 className="fw-bold">
-                  Create Your Account
-                </h2>
-
-                <p className="text-secondary">
-                  Join SkillConnect as a Customer.
-                </p>
-
+            <div className="sc-register-field full-width">
+              <label>Full Name</label>
+              <div className="sc-register-input">
+                <i className="bi bi-person"></i>
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Enter your full name"
+                  value={user.name}
+                  onChange={handleChange}
+                />
               </div>
+            </div>
 
-              {error && (
-                <div className="alert alert-danger">
-                  <i className="bi bi-exclamation-circle me-2"></i>
-                  {error}
-                </div>
-              )}
+            <div className="sc-register-field full-width">
+              <label>Email Address</label>
+              <div className="sc-register-input">
+                <i className="bi bi-envelope"></i>
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="Enter your email"
+                  value={user.email}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
 
-              {success && (
-                <div className="alert alert-success">
-                  <i className="bi bi-check-circle me-2"></i>
-                  {success}
-                </div>
-              )}
+            <div className="sc-register-field full-width">
+              <label>Phone Number</label>
+              <div className="sc-register-input">
+                <i className="bi bi-telephone"></i>
+                <input
+                  type="tel"
+                  name="phone"
+                  maxLength="10"
+                  placeholder="Enter 10-digit phone number"
+                  value={user.phone}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
 
-              <form onSubmit={handleSubmit}>
-
-                <div className="mb-3">
-
-                  <label className="form-label fw-semibold">
-                    Full Name
-                  </label>
-
-                  <input
-                    type="text"
-                    name="name"
-                    className="form-control form-control-lg"
-                    placeholder="Enter your full name"
-                    value={user.name}
-                    onChange={handleChange}
-                  />
-
-                </div>
-
-                <div className="mb-3">
-
-                  <label className="form-label fw-semibold">
-                    Email Address
-                  </label>
-
-                  <input
-                    type="email"
-                    name="email"
-                    className="form-control form-control-lg"
-                    placeholder="Enter your email"
-                    value={user.email}
-                    onChange={handleChange}
-                  />
-
-                </div>
-
-                <div className="mb-3">
-
-                  <label className="form-label fw-semibold">
-                    Phone Number
-                  </label>
-
-                  <input
-                    type="tel"
-                    name="phone"
-                    className="form-control form-control-lg"
-                    placeholder="Enter your 10-digit phone number"
-                    value={user.phone}
-                    onChange={handleChange}
-                  />
-
-                </div>
-
-                <div className="mb-3">
-
-                  <label className="form-label fw-semibold">
-                    Password
-                  </label>
-
-                  <input
-                    type="password"
-                    name="password"
-                    className="form-control form-control-lg"
-                    placeholder="Create a password"
-                    value={user.password}
-                    onChange={handleChange}
-                  />
-
-                </div>
-
-                <div className="mb-4">
-
-                  <label className="form-label fw-semibold">
-                    Confirm Password
-                  </label>
-
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    className="form-control form-control-lg"
-                    placeholder="Confirm your password"
-                    value={user.confirmPassword}
-                    onChange={handleChange}
-                  />
-
-                </div>
-
+            <div className="sc-register-field">
+              <label>Password</label>
+              <div className="sc-register-input">
+                <i className="bi bi-lock"></i>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  placeholder="Create password"
+                  value={user.password}
+                  onChange={handleChange}
+                />
                 <button
-                  type="submit"
-                  className="btn btn-primary btn-lg w-100 rounded-3"
-                  disabled={loading}
+                  type="button"
+                  className="sc-password-toggle"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label="Toggle password visibility"
                 >
-
-                  {loading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Creating Account...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-person-plus me-2"></i>
-                      Create Customer Account
-                    </>
-                  )}
-
+                  <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
                 </button>
-
-              </form>
-
-              <div className="text-center mt-4">
-
-                <span className="text-secondary">
-                  Already have an account?
-                </span>
-
-                <Link
-                  to="/login"
-                  className="text-primary fw-semibold text-decoration-none ms-1"
-                >
-                  Login
-                </Link>
-
               </div>
+            </div>
 
+            <div className="sc-register-field">
+              <label>Confirm Password</label>
+              <div className="sc-register-input">
+                <i className="bi bi-shield-lock"></i>
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  name="confirmPassword"
+                  placeholder="Confirm password"
+                  value={user.confirmPassword}
+                  onChange={handleChange}
+                />
+                <button
+                  type="button"
+                  className="sc-password-toggle"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label="Toggle confirm password visibility"
+                >
+                  <i className={`bi ${showConfirmPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                </button>
+              </div>
             </div>
 
           </div>
 
+          <button
+            type="submit"
+            className="sc-register-button"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <span className="spinner-border spinner-border-sm me-2"></span>
+                Creating Account...
+              </>
+            ) : (
+              <>
+                Create Account
+                <i className="bi bi-arrow-right ms-2"></i>
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="sc-register-login">
+          Already have an account?
+          <Link to="/login"> Login</Link>
         </div>
 
       </div>
-
     </section>
-
   )
-
 }
 
 export default Register

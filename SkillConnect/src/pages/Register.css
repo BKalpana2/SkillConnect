@@ -1,0 +1,250 @@
+.sc-register-page {
+  min-height: calc(100vh - 140px);
+  padding: 15px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f5f9ff;
+}
+
+.sc-register-card {
+  width: 100%;
+  max-width: 620px;
+  padding: 22px 35px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(30, 80, 140, 0.10);
+}
+
+.sc-register-header {
+  margin-bottom: 17px;
+}
+
+.sc-register-icon {
+  width: 45px;
+  height: 45px;
+  margin-bottom: 8px;
+  font-size: 22px;
+}
+
+.sc-register-header h2 {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.sc-register-grid {
+  gap: 12px 15px;
+}
+
+.sc-register-field label {
+  margin-bottom: 5px;
+}
+
+.sc-register-input {
+  height: 42px;
+}
+
+.sc-register-button {
+  height: 44px;
+  margin-top: 18px;
+}
+
+.sc-register-login {
+  margin-top: 14px;
+}
+
+.sc-register-card {
+  width: 100%;
+  max-width: 650px;
+  padding: 35px 42px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 8px 35px rgba(30, 80, 140, 0.10);
+}
+
+.sc-register-header {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.sc-register-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: #eaf3ff;
+  color: #1769d2;
+  font-size: 27px;
+}
+
+.sc-register-header h2 {
+  color: #172b4d;
+  font-size: 27px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.sc-register-header p {
+  color: #718096;
+  font-size: 14px;
+  margin: 0;
+}
+
+.sc-register-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px 15px;
+}
+
+.sc-register-field {
+  min-width: 0;
+}
+
+.sc-register-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.sc-register-field label {
+  display: block;
+  color: #344563;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.sc-register-input {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  border: 1px solid #dce5f0;
+  border-radius: 9px;
+  background: #fff;
+  transition: 0.2s ease;
+}
+
+.sc-register-input:focus-within {
+  border-color: #2878df;
+  box-shadow: 0 0 0 3px rgba(40, 120, 223, 0.10);
+}
+
+.sc-register-input > i {
+  color: #7b91ac;
+  font-size: 17px;
+}
+
+.sc-register-input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #253858;
+  font-size: 14px;
+}
+
+.sc-register-input input::placeholder {
+  color: #a0aec0;
+}
+
+.sc-password-toggle {
+  border: none;
+  background: transparent;
+  color: #8293a8;
+  padding: 5px;
+  cursor: pointer;
+}
+
+.sc-password-toggle:hover {
+  color: #1769d2;
+}
+
+.sc-register-button {
+  width: 100%;
+  height: 49px;
+  margin-top: 25px;
+  border: none;
+  border-radius: 9px;
+  background: #1769d2;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.sc-register-button:hover:not(:disabled) {
+  background: #1055b2;
+  transform: translateY(-1px);
+}
+
+.sc-register-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.sc-register-login {
+  margin-top: 22px;
+  text-align: center;
+  color: #718096;
+  font-size: 14px;
+}
+
+.sc-register-login a {
+  color: #1769d2;
+  font-weight: 600;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.sc-register-login a:hover {
+  text-decoration: underline;
+}
+
+.sc-register-alert {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  margin-bottom: 17px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.sc-register-alert.error {
+  color: #b42318;
+  background: #fff1f0;
+}
+
+.sc-register-alert.success {
+  color: #187443;
+  background: #eaf8f0;
+}
+
+@media (max-width: 576px) {
+  .sc-register-page {
+    min-height: auto;
+    padding: 30px 14px;
+  }
+
+  .sc-register-card {
+    padding: 27px 20px;
+  }
+
+  .sc-register-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .sc-register-field.full-width {
+    grid-column: auto;
+  }
+
+  .sc-register-header h2 {
+    font-size: 23px;
+  }
+}
