@@ -61,11 +61,17 @@ function AppNavbar() {
 function App() {
   const location = useLocation()
 
-  const hideFooter = location.pathname.startsWith('/text-book/')
+  // Hide Navbar only on Login page
+  const hideNavbar = location.pathname === '/login'
+
+  // Hide Footer on Login and Text Booking pages
+  const hideFooter =
+    location.pathname === '/login' ||
+    location.pathname.startsWith('/text-book/')
 
   return (
     <>
-      <AppNavbar />
+      {!hideNavbar && <AppNavbar />}
 
       <Routes>
         <Route

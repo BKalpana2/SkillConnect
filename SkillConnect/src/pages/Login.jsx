@@ -47,12 +47,10 @@ function Login() {
 
       const users = await response.json()
 
-      const loggedInUser = users.find((registeredUser) => {
-        return (
-          registeredUser.email === user.email.trim().toLowerCase() &&
-          registeredUser.password === user.password
-        )
-      })
+      const loggedInUser = users.find((registeredUser) => (
+        registeredUser.email === user.email.trim().toLowerCase() &&
+        registeredUser.password === user.password
+      ))
 
       if (loggedInUser) {
         const userRole = loggedInUser.role || 'customer'
@@ -66,11 +64,7 @@ function Login() {
         }
 
         localStorage.setItem('isLoggedIn', 'true')
-
-        localStorage.setItem(
-          'loggedInUser',
-          JSON.stringify(loginData)
-        )
+        localStorage.setItem('loggedInUser', JSON.stringify(loginData))
 
         window.dispatchEvent(new Event('loginStatusChanged'))
 
@@ -110,106 +104,59 @@ function Login() {
 
       <div className="sc-login-container">
 
-        {/* LEFT SIDE - PROJECT IMAGE */}
+        {/* LEFT SIDE */}
 
         <div className="sc-login-left">
 
-          <div className="sc-login-image-content">
-
-            <div className="sc-login-brand">
-              <i className="bi bi-tools"></i>
-              <span>SkillConnect</span>
-            </div>
-
-            <h1>
-              Find the Right Professional for Every Job
-            </h1>
-
-            <p>
-              Connect with trusted service professionals and
-              book reliable home services with ease.
-            </p>
-
-            <div className="sc-login-features">
-
-              <div>
-                <i className="bi bi-check-circle-fill"></i>
-                Trusted Professionals
-              </div>
-
-              <div>
-                <i className="bi bi-check-circle-fill"></i>
-                Easy Online Booking
-              </div>
-
-              <div>
-                <i className="bi bi-check-circle-fill"></i>
-                Convenient Voice Booking
-              </div>
-
-            </div>
-
-            <div className="sc-login-illustration">
-              <img
-                src={heroImage}
-                alt="SkillConnect home service professionals"
-              />
-            </div>
-
+          <div className="sc-login-brand">
+            <i className="bi bi-tools"></i>
+            <span>SkillConnect</span>
           </div>
+
+          <h1>Home Services Made Easy</h1>
+
+          <p>
+            Find trusted professionals and book services
+            conveniently in one place.
+          </p>
+
+          <img
+            src={heroImage}
+            alt="SkillConnect home services"
+          />
 
         </div>
 
-
-        {/* RIGHT SIDE - LOGIN FORM */}
+        {/* RIGHT SIDE */}
 
         <div className="sc-login-right">
 
           <div className="sc-login-form-container">
 
-            <div className="sc-login-mobile-brand">
-              <i className="bi bi-tools"></i>
-              SkillConnect
-            </div>
+            <h2>Welcome Back!</h2>
 
-            <div className="sc-login-heading">
-
-              <div className="sc-login-icon">
-                <i className="bi bi-person-circle"></i>
-              </div>
-
-              <h2>Welcome Back!</h2>
-
-              <p>
-                Login to continue with SkillConnect.
-              </p>
-
-            </div>
+            <p className="sc-login-subtitle">
+              Login to your account
+            </p>
 
             {error && (
               <div className="alert alert-danger sc-login-alert">
-                <i className="bi bi-exclamation-circle me-2"></i>
                 {error}
               </div>
             )}
 
             {success && (
               <div className="alert alert-success sc-login-alert">
-                <i className="bi bi-check-circle me-2"></i>
                 {success}
               </div>
             )}
 
             <form onSubmit={handleSubmit}>
 
-              {/* EMAIL */}
-
               <div className="sc-login-field">
-
                 <label>Email Address</label>
 
                 <div className="sc-login-input-wrapper">
-
                   <i className="bi bi-envelope"></i>
 
                   <input
@@ -220,20 +167,13 @@ function Login() {
                     onChange={handleChange}
                     autoComplete="email"
                   />
-
                 </div>
-
               </div>
 
-
-              {/* PASSWORD */}
-
               <div className="sc-login-field">
-
                 <label>Password</label>
 
                 <div className="sc-login-input-wrapper">
-
                   <i className="bi bi-lock"></i>
 
                   <input
@@ -253,49 +193,22 @@ function Login() {
                   >
                     <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
                   </button>
-
                 </div>
-
               </div>
-
-
-              {/* LOGIN BUTTON */}
 
               <button
                 type="submit"
                 className="sc-login-button"
                 disabled={loading}
               >
-
-                {loading ? (
-                  <>
-                    <span className="spinner-border spinner-border-sm me-2"></span>
-                    Logging In...
-                  </>
-                ) : (
-                  <>
-                    Login
-                    <i className="bi bi-arrow-right ms-2"></i>
-                  </>
-                )}
-
+                {loading ? 'Logging In...' : 'Login'}
               </button>
 
             </form>
 
-
             <div className="sc-login-register">
-
-              <span>Don't have an account?</span>
-
-              <Link to="/register">
-                Create Account
-              </Link>
-
-            </div>
-
-            <div className="sc-login-footer-text">
-              Your trusted partner for home services.
+              Don't have an account?{' '}
+              <Link to="/register">Create Account</Link>
             </div>
 
           </div>
